@@ -26,11 +26,13 @@ class GetPriceRecordJob implements ShouldQueue
     public function handle(): void
     {
         try {
-            $record = Http::get("https://public-osmosis-api.numia.xyz/tokens/v2/BTC")->json();
-            Record::create([
-                'symbol' => 'BTC',
-                'price' => $record[1]['price']
-            ]);
+            $data = Http::get("https://public-osmosis-api.numia.xyz/tokens/v2/BTC")->json();
+
+            $record = new Record();
+            $record->symbol = 'BTC';
+            $record->price = $data[1]['price'];
+            $record->save();
+
         } catch (\Exception $e) {
             Log::error($e->getMessage());
         }

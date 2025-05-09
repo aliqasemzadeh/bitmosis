@@ -8,5 +8,5 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 class Record extends Model
 {
     use SoftDeletes;
-    public $fillable = ['symbol', 'price'];
+    public $fillable = ['symbol'];
 }
