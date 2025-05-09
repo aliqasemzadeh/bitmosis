@@ -25,18 +25,17 @@ class CheckRecordsSendAlertJob implements ShouldQueue
     public function handle(): void
     {
         $record = Record::latest()->first();
-        $records = Record::where('symbol', $this->symbol)->latest()->take(60)->get();
-
+        $records = Record::where('symbol', $this->symbol)->latest()->take(120)->get();
 
         $max = $records->max('price');
         $min = $records->min('price');
 
         if($record->price < $min) {
-            Log::info('Alert: ' . $this->symbol . ' price is below minimum');
+            SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.'Alert: ' . $this->symbol.PHP_EOL . 'Minimum.'.PHP_EOL."Price: ".$record->price, 7689284719);
         }
 
         if($record->price > $max) {
-            Log::info('Alert: ' . $this->symbol . ' price is above maximum');
+            SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.'Alert: ' . $this->symbol .PHP_EOL. 'Maximum.'.PHP_EOL."Price: ".$record->price, 7689284719);
         }
     }
 }
