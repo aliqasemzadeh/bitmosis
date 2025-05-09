@@ -29,7 +29,7 @@ class GetPriceRecordJob implements ShouldQueue
             $data = Http::get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->json();
 
             $record = new Record();
-            $record->symbol = 'BTC';
+            $record->symbol = $this->symbol;
             $record->price = $data[1]['price'];
             $record->save();
 
