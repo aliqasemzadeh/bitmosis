@@ -28,8 +28,5 @@ class DispatchGetPriceRecordsCommand extends Command
         dispatch(new \App\Jobs\GetPriceRecordJob($this->argument('symbol')));
         dispatch(new \App\Jobs\GetPriceRecordJob('ATONE'));
         dispatch(new \App\Jobs\GetPriceRecordJob('ATOM'));
-        dispatch(new \App\Jobs\GetPriceRecordJob('OSMO'));
-        dispatch(new \App\Jobs\GetPriceRecordJob('TIA'));
-        dispatch(new \App\Jobs\GetPriceRecordJob('ETH'));
     }
 }
