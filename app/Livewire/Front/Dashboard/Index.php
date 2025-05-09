@@ -4,6 +4,7 @@ namespace App\Livewire\Front\Dashboard;
 
 use Livewire\Component;
 
+#[Layout('components.layouts.auth')]
 class Index extends Component
 {
     public array $data = [
