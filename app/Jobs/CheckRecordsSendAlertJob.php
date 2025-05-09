@@ -39,5 +39,15 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.'Alert: ' . $this->symbol .PHP_EOL. 'Maximum.'.PHP_EOL."Price: ".$record->price, 7689284719);
             Log::warning("Alert: " . $this->symbol .PHP_EOL . 'Maximum.'.PHP_EOL."Price: ".$record->price);
         }
+
+        SendTelegramMessageJob::dispatch(
+            "🈁🈁🈁".PHP_EOL.'Detail: '
+            . $this->symbol .PHP_EOL
+            . 'Price: '.$record->price
+            . 'Minimum: '.$min
+            . 'Maximum: '.$max
+            ,
+            7689284719
+        );
     }
 }
