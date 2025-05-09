@@ -24,8 +24,10 @@ class CheckRecordsSendAlertJob implements ShouldQueue
      */
     public function handle(): void
     {
+        bcscale(8);
+
         $record = Record::where('symbol', $this->symbol)->latest()->first();
-        $records = Record::where('symbol', $this->symbol)->latest()->take(106)->get();
+        $records = Record::where('symbol', $this->symbol)->latest()->take(2)->get();
 
         $max = $records->max('price');
         $min = $records->min('price');
@@ -43,15 +45,15 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             );
         }
 
-        if($record->price < $min) {
+        if(bccomp($record->price, $min) == -1) {
             SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.'Alert: ' . $this->symbol.PHP_EOL . 'Minimum.'.PHP_EOL."Price: ".$record->price, 7689284719);
-            Log::warning("Alert: " . $this->symbol .PHP_EOL . 'Minimum.'.PHP_EOL."Price: ".$record->price);
+            Log::info("Alert: " . $this->symbol . PHP_EOL . 'Minimum.' . PHP_EOL . "Price: " . $record->price);
         }
 
 
-        if($record->price > $max) {
+        if(bccomp($record->price,  $max) == 1) {
             SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.'Alert: ' . $this->symbol .PHP_EOL. 'Maximum.'.PHP_EOL."Price: ".$record->price, 7689284719);
-            Log::warning("Alert: " . $this->symbol .PHP_EOL . 'Maximum.'.PHP_EOL."Price: ".$record->price);
+            Log::info("Alert: " . $this->symbol . PHP_EOL . 'Maximum.' . PHP_EOL . "Price: " . $record->price);
         }
 
     }
