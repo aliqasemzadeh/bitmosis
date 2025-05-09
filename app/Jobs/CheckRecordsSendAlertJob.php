@@ -24,7 +24,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $record = Record::latest()->first();
+        $record = Record::where('symbol', $this->symbol)->latest()->first();
         $records = Record::where('symbol', $this->symbol)->latest()->take(120)->get();
 
         $max = $records->max('price');
