@@ -31,15 +31,18 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $min = $records->min('price');
 
 
-        SendTelegramMessageJob::dispatch(
-            "🈁🈁🈁".PHP_EOL.'Detail: '
-            . $this->symbol .PHP_EOL
-            . 'Price: '.$record->price
-            . 'Minimum: '.$min
-            . 'Maximum: '.$max
-            ,
-            7689284719
-        );
+        if(date('i') == 5) {
+            SendTelegramMessageJob::dispatch(
+                "🈁🈁🈁".PHP_EOL.'Detail: '.PHP_EOL
+                . $this->symbol .PHP_EOL
+                . 'Price: '.$record->price.PHP_EOL
+                . 'Minimum: '.$min.PHP_EOL
+                . 'Maximum: '.$max.PHP_EOL
+                ,
+                7689284719
+            );
+        }
+
 
         if($record->price < $min) {
             SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.'Alert: ' . $this->symbol.PHP_EOL . 'Minimum.'.PHP_EOL."Price: ".$record->price, 7689284719);
