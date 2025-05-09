@@ -2,9 +2,9 @@
 
 namespace App\Livewire\Front\Dashboard;
 
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 
-#[Layout('components.layouts.auth')]
 class Index extends Component
 {
     public array $data = [
@@ -12,6 +12,8 @@ class Index extends Component
         ['date' => '2025-05-08', 'visitors' => 259],
         ['date' => '2025-05-07', 'visitors' => 269],
     ];
+
+    #[Layout('components.layouts.auth')]
     public function render()
     {
         return view('livewire.front.dashboard.index');

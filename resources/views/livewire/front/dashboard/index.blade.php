@@ -1,4 +1,6 @@
 <div>
+    <flux:input wire:model="email" label="Email" />
+
     <flux:chart wire:model="data" class="aspect-3/1">
         <flux:chart.svg>
             <flux:chart.line field="visitors" class="text-pink-500 dark:text-pink-400" />

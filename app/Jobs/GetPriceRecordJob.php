@@ -15,7 +15,7 @@ class GetPriceRecordJob implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct()
+    public function __construct(public string $symbol)
     {
         //
     }
@@ -26,7 +26,7 @@ class GetPriceRecordJob implements ShouldQueue
     public function handle(): void
     {
         try {
-            $data = Http::get("https://public-osmosis-api.numia.xyz/tokens/v2/BTC")->json();
+            $data = Http::get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->json();
 
             $record = new Record();
             $record->symbol = 'BTC';

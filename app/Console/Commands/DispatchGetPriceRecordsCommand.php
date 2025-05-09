@@ -11,7 +11,7 @@ class DispatchGetPriceRecordsCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'app:dispatch-get-price-records-command';
+    protected $signature = 'app:dispatch-get-price-records-command {symbol=BTC}';
 
     /**
      * The console command description.
@@ -25,6 +25,6 @@ class DispatchGetPriceRecordsCommand extends Command
      */
     public function handle()
     {
-        dispatch(new \App\Jobs\GetPriceRecordJob());
+        dispatch(new \App\Jobs\GetPriceRecordJob($this->argument('symbol')));
     }
 }
