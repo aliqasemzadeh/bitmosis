@@ -36,5 +36,7 @@ class GetPriceRecordJob implements ShouldQueue
         } catch (\Exception $e) {
             Log::error($e->getMessage());
         }
+
+        dispatch(new CheckRecordsSendAlertJob($this->symbol));
     }
 }
