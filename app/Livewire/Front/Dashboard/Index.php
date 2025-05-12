@@ -12,7 +12,6 @@ class Index extends Component
     public string $symbol = 'BTC';
     public Record $records;
     public array $data;
-    public array $full_data;
 
     #[Layout('components.layouts.app')]
     public function render()
@@ -25,14 +24,7 @@ class Index extends Component
             $n++;
         }
 
-        $records = Record::where('symbol', $this->symbol)->latest()->take(120)->get();
-        $m = 0;
-        foreach ($records as  $record) {
-            $this->full_data[$m]['price'] = $record->price;
-            $this->full_data[$m]['created_at'] = Carbon::make($record->created_at)->toString();
-            $m++;
-        }
-        $this->full_data = array_reverse($this->full_data);
+        $this->data = array_reverse($this->data);
         return view('livewire.front.dashboard.index');
     }
 }
