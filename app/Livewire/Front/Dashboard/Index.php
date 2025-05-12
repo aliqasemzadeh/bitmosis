@@ -3,6 +3,7 @@
 namespace App\Livewire\Front\Dashboard;
 
 use App\Models\Record;
+use Carbon\Carbon;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -19,7 +20,7 @@ class Index extends Component
         $n = 0;
         foreach ($records as  $record) {
             $this->data[$n]['price'] = $record->price;
-            $this->data[$n]['created_at'] = $record->created_at;
+            $this->data[$n]['created_at'] = Carbon::make($record->created_at)->toString();
             $n++;
         }
         return view('livewire.front.dashboard.index');

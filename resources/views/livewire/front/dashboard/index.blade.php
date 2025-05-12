@@ -15,5 +15,10 @@
 
             <flux:chart.cursor />
         </flux:chart.svg>
+
+        <flux:chart.tooltip>
+            <flux:chart.tooltip.heading field="created_at" :format="['hour' => '2-digit', 'minute' => '2-digit', 'hour12' => false]" />
+            <flux:chart.tooltip.value field="price" label="Price" />
+        </flux:chart.tooltip>
     </flux:chart>
 </div>
