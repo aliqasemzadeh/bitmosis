@@ -27,7 +27,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         bcscale(8);
 
         $record = Record::where('symbol', $this->symbol)->latest()->first();
-        $records = Record::where('symbol', $this->symbol)->latest()->take(119)->get();
+        $records = Record::where('symbol', $this->symbol)->latest()->take(config('bitmosis.range_checker'))->get();
 
         $max = $records->max('price');
         $min = $records->min('price');
