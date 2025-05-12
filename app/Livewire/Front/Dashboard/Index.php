@@ -2,20 +2,26 @@
 
 namespace App\Livewire\Front\Dashboard;
 
+use App\Models\Record;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 class Index extends Component
 {
-    public array $data = [
-        ['date' => '2025-05-09', 'visitors' => 267],
-        ['date' => '2025-05-08', 'visitors' => 259],
-        ['date' => '2025-05-07', 'visitors' => 269],
-    ];
+    public string $symbol = 'BTC';
+    public Record $records;
+    public array $data;
 
     #[Layout('components.layouts.auth')]
     public function render()
     {
+        $records = Record::where('symbol', $this->symbol)->latest()->take(config('bitmosis.range_checker'))->get();
+        $n = 0;
+        foreach ($records as  $record) {
+            $this->data[$n]['price'] = $record->price;
+            $this->data[$n]['created_at'] = $record->created_at;
+            $n++;
+        }
         return view('livewire.front.dashboard.index');
     }
 }
