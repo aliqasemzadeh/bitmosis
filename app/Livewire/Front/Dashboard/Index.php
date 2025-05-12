@@ -13,7 +13,7 @@ class Index extends Component
     public Record $records;
     public array $data;
 
-    #[Layout('components.layouts.auth')]
+    #[Layout('components.layouts.app')]
     public function render()
     {
         $records = Record::where('symbol', $this->symbol)->latest()->take(config('bitmosis.range_checker'))->get();
@@ -23,6 +23,7 @@ class Index extends Component
             $this->data[$n]['created_at'] = Carbon::make($record->created_at)->toString();
             $n++;
         }
+        $this->data = array_reverse($this->data);
         return view('livewire.front.dashboard.index');
     }
 }
