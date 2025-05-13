@@ -27,9 +27,14 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         bcscale(8);
 
         $record = Record::where('symbol', $this->symbol)->latest()->first();
+
+        // Get more records for EMA calculation
+        $emaPeriod = config('bitmosis.ema_period');
+        $maxRecords = max(config('bitmosis.range_checker') + 1, $emaPeriod);
+
         $records = Record::where('symbol', $this->symbol)
             ->latest()
-            ->take(config('bitmosis.range_checker') + 1) // We need one extra record to calculate the first change
+            ->take($maxRecords)
             ->get()
             ->reverse();
 
@@ -69,13 +74,41 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $rsi = 100 - (100 / (1 + $rs));
         }
 
+        // Calculate 200-EMA
+        $ema = null;
+        if ($records->count() >= $emaPeriod) {
+            // First calculate SMA for the first EMA value
+            $sma = 0;
+            for ($i = 0; $i < $emaPeriod; $i++) {
+                $sma += $records[$i]->price;
+            }
+            $sma /= $emaPeriod;
+
+            // Calculate the multiplier
+            $multiplier = 2 / ($emaPeriod + 1);
+
+            // Calculate EMA
+            $ema = $sma;
+            for ($i = $emaPeriod; $i < $records->count(); $i++) {
+                $ema = ($records[$i]->price - $ema) * $multiplier + $ema;
+            }
+        }
+
         if(bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.004)) {
             if($rsi > 70) {
+                $emaMessage = $ema !== null ? PHP_EOL."200-EMA: ".number_format($ema, 8) : '';
+                $emaSignal = '';
+                if ($ema !== null) {
+                    $emaSignal = $record->price > $ema ? PHP_EOL."Price above 200-EMA (Bullish)" : PHP_EOL."Price below 200-EMA (Bearish)";
+                }
+
                 SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.
                     'Alert: ' . $this->symbol.PHP_EOL .
                     'Buy.'.PHP_EOL.
                     "Price: ".$record->price.PHP_EOL.
-                    "RSI:".$rsi, 7689284719);
+                    "RSI: ".$rsi.
+                    $emaMessage.
+                    $emaSignal, 7689284719);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Buy' . PHP_EOL . "Price: " . $record->price);
             }
 
@@ -84,21 +117,36 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
         if(bccomp($record->price,  $max) == 1 || abs($record->price - $max) < ($record->price * 0.004)) {
             if($rsi < 30) {
+                $emaMessage = $ema !== null ? PHP_EOL."200-EMA: ".number_format($ema, 8) : '';
+                $emaSignal = '';
+                if ($ema !== null) {
+                    $emaSignal = $record->price > $ema ? PHP_EOL."Price above 200-EMA (Bullish)" : PHP_EOL."Price below 200-EMA (Bearish)";
+                }
+
                 SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.
                     'Alert: ' . $this->symbol.PHP_EOL .
                     'Sale.'.PHP_EOL.
                     "Price: ".$record->price.PHP_EOL.
-                    "RSI:".$rsi, 7689284719);
+                    "RSI: ".$rsi.
+                    $emaMessage.
+                    $emaSignal, 7689284719);
                 //Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
             }
         }
 
         if(date('i') == 5) {
+            $emaInfo = '';
+            if ($ema !== null) {
+                $emaInfo = '200-EMA: '.number_format($ema, 8).PHP_EOL
+                    . ($record->price > $ema ? 'Price above 200-EMA (Bullish)' : 'Price below 200-EMA (Bearish)').PHP_EOL;
+            }
+
             SendTelegramMessageJob::dispatch(
                 "🈁🈁🈁".PHP_EOL.'Detail: '.PHP_EOL
                 . $this->symbol .PHP_EOL
                 . 'Price: '.$record->price.PHP_EOL
                 . 'RSI: '.$rsi.PHP_EOL
+                . $emaInfo
                 . 'Minimum: '.$min.PHP_EOL
                 . 'Maximum: '.$max.PHP_EOL
                 ,
