@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "3df27c96ffe39d595b014fb3af09e772",
+    "content-hash": "4d8d935fee512fe8189c656ea107669d",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -6218,6 +6218,46 @@
                 }
             ],
             "time": "2025-04-09T08:14:01+00:00"
+        },
+        {
+            "name": "taapi/php-client",
+            "version": "v1.1.2",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/taapi/php-client.git",
+                "reference": "4161ebb432abd2d82db1166d11c99794a806ba17"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/taapi/php-client/zipball/4161ebb432abd2d82db1166d11c99794a806ba17",
+                "reference": "4161ebb432abd2d82db1166d11c99794a806ba17",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=7.4"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Taapi\\PhpClient\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Brian Vilhelmsen",
+                    "email": "bv@taapi.io"
+                }
+            ],
+            "description": "A TAAPI.IO PHP wrapper that gets you started fast",
+            "support": {
+                "issues": "https://github.com/taapi/php-client/issues",
+                "source": "https://github.com/taapi/php-client/tree/v1.1.2"
+            },
+            "time": "2022-10-19T09:54:14+00:00"
         },
         {
             "name": "tijsverkoyen/css-to-inline-styles",

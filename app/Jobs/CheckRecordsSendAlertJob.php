@@ -36,16 +36,11 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $max = $records->max('price');
         $min = $records->min('price');
 
-        if(date('i') == 5) {
-            SendTelegramMessageJob::dispatch(
-                "🈁🈁🈁".PHP_EOL.'Detail: '.PHP_EOL
-                . $this->symbol .PHP_EOL
-                . 'Price: '.$record->price.PHP_EOL
-                . 'Minimum: '.$min.PHP_EOL
-                . 'Maximum: '.$max.PHP_EOL
-                ,
-                7689284719
-            );
+
+
+        if($this->symbol == 'BTC') {
+
+
         }
 
         // Get BTC records for RSI calculation
@@ -82,19 +77,41 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $rsi = 100 - (100 / (1 + $rs));
         }
 
-        if(bccomp($record->price, $min) == -1 || abs($record->price - $min) < 0.00000001) {
-            if($rsi < 30) {
-                SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.'Alert: ' . $this->symbol.PHP_EOL . 'Minimum.'.PHP_EOL."Price: ".$record->price, 7689284719);
+        //if(bccomp($record->price, $min) == -1 || abs($record->price - $min) < 0.00000001) {
+            if($rsi > 70) {
+                SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.
+                    'Alert: ' . $this->symbol.PHP_EOL .
+                    'Buy.'.PHP_EOL.
+                    "Price: ".$record->price.PHP_EOL.
+                    "RSI:".$rsi, 7689284719);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Buy' . PHP_EOL . "Price: " . $record->price);
             }
-        }
+
+        //}
 
 
-        if(bccomp($record->price,  $max) == 1 || abs($record->price - $max) < 0.00000001) {
-            if($rsi > 70) {
-                SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.'Alert: ' . $this->symbol .PHP_EOL. 'Maximum.'.PHP_EOL."Price: ".$record->price, 7689284719);
-                Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
+        //if(bccomp($record->price,  $max) == 1 || abs($record->price - $max) < 0.00000001) {
+            if($rsi < 30) {
+                SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.
+                    'Alert: ' . $this->symbol.PHP_EOL .
+                    'Sale.'.PHP_EOL.
+                    "Price: ".$record->price.PHP_EOL.
+                    "RSI:".$rsi, 7689284719);
+                //Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
             }
+        //}
+
+        if(date('i') == 5) {
+            SendTelegramMessageJob::dispatch(
+                "🈁🈁🈁".PHP_EOL.'Detail: '.PHP_EOL
+                . $this->symbol .PHP_EOL
+                . 'Price: '.$record->price.PHP_EOL
+                . 'RSI: '.$rsi.PHP_EOL
+                . 'Minimum: '.$min.PHP_EOL
+                . 'Maximum: '.$max.PHP_EOL
+                ,
+                7689284719
+            );
         }
 
     }
