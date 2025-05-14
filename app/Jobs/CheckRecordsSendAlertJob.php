@@ -76,6 +76,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
         // Calculate 200-EMA
         $ema = null;
+        $emaBias = null;
         if ($records->count() >= $emaPeriod) {
             // First calculate SMA for the first EMA value
             $sma = 0;
@@ -92,16 +93,47 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             for ($i = $emaPeriod; $i < $records->count(); $i++) {
                 $ema = ($records[$i]->price - $ema) * $multiplier + $ema;
             }
+
+            // Calculate EMA bias
+            if ($record->price > $ema) {
+                $priceDifference = ($record->price - $ema) / $ema * 100;
+                if ($priceDifference > 5) {
+                    $emaBias = "Strongly Bullish";
+                } elseif ($priceDifference > 2) {
+                    $emaBias = "Moderately Bullish";
+                } else {
+                    $emaBias = "Slightly Bullish";
+                }
+            } else {
+                $priceDifference = ($ema - $record->price) / $ema * 100;
+                if ($priceDifference > 5) {
+                    $emaBias = "Strongly Bearish";
+                } elseif ($priceDifference > 2) {
+                    $emaBias = "Moderately Bearish";
+                } else {
+                    $emaBias = "Slightly Bearish";
+                }
+            }
         }
 
-        if(bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.004)) {
-            if($rsi > 70) {
-                $emaMessage = $ema !== null ? PHP_EOL."200-EMA: ".number_format($ema, 8) : '';
-                $emaSignal = '';
-                if ($ema !== null) {
-                    $emaSignal = $record->price > $ema ? PHP_EOL."Price above 200-EMA (Bullish)" : PHP_EOL."Price below 200-EMA (Bearish)";
-                }
+        if(bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.0000001)) {
+            $emaMessage = $ema !== null ? PHP_EOL."200-EMA: ".number_format($ema, 8) : '';
+            $emaSignal = '';
+            if ($ema !== null) {
+                $emaSignal = PHP_EOL."200-EMA Bias: ".$emaBias;
+            }
 
+            SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.
+                'Alert: ' . $this->symbol.PHP_EOL .
+                'Minimum Price Reached.'.PHP_EOL.
+                "Price: ".$record->price.PHP_EOL.
+                "RSI: ".$rsi.
+                $emaMessage.
+                $emaSignal, 7689284719);
+            Log::info("Alert: " . $this->symbol . PHP_EOL . 'Minimum Price Reached' . PHP_EOL . "Price: " . $record->price);
+
+            // Original buy signal with RSI condition
+            if($rsi > 70) {
                 SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.
                     'Alert: ' . $this->symbol.PHP_EOL .
                     'Buy.'.PHP_EOL.
@@ -111,18 +143,27 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                     $emaSignal, 7689284719);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Buy' . PHP_EOL . "Price: " . $record->price);
             }
-
         }
 
 
-        if(bccomp($record->price,  $max) == 1 || abs($record->price - $max) < ($record->price * 0.004)) {
-            if($rsi < 30) {
-                $emaMessage = $ema !== null ? PHP_EOL."200-EMA: ".number_format($ema, 8) : '';
-                $emaSignal = '';
-                if ($ema !== null) {
-                    $emaSignal = $record->price > $ema ? PHP_EOL."Price above 200-EMA (Bullish)" : PHP_EOL."Price below 200-EMA (Bearish)";
-                }
+        if(bccomp($record->price,  $max) == 1 || abs($record->price - $max) < ($record->price * 0.0000001)) {
+            $emaMessage = $ema !== null ? PHP_EOL."200-EMA: ".number_format($ema, 8) : '';
+            $emaSignal = '';
+            if ($ema !== null) {
+                $emaSignal = PHP_EOL."200-EMA Bias: ".$emaBias;
+            }
 
+            SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.
+                'Alert: ' . $this->symbol.PHP_EOL .
+                'Maximum Price Reached.'.PHP_EOL.
+                "Price: ".$record->price.PHP_EOL.
+                "RSI: ".$rsi.
+                $emaMessage.
+                $emaSignal, 7689284719);
+            Log::info("Alert: " . $this->symbol . PHP_EOL . 'Maximum Price Reached' . PHP_EOL . "Price: " . $record->price);
+
+            // Original sale signal with RSI condition
+            if($rsi < 30) {
                 SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.
                     'Alert: ' . $this->symbol.PHP_EOL .
                     'Sale.'.PHP_EOL.
@@ -130,7 +171,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                     "RSI: ".$rsi.
                     $emaMessage.
                     $emaSignal, 7689284719);
-                //Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
+                Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
             }
         }
 
@@ -138,7 +179,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $emaInfo = '';
             if ($ema !== null) {
                 $emaInfo = '200-EMA: '.number_format($ema, 8).PHP_EOL
-                    . ($record->price > $ema ? 'Price above 200-EMA (Bullish)' : 'Price below 200-EMA (Bearish)').PHP_EOL;
+                    . '200-EMA Bias: '.$emaBias.PHP_EOL;
             }
 
             SendTelegramMessageJob::dispatch(
