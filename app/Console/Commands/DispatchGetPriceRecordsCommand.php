@@ -26,6 +26,5 @@ class DispatchGetPriceRecordsCommand extends Command
     public function handle()
     {
         dispatch(new \App\Jobs\GetPriceRecordJob($this->argument('symbol')));
-        dispatch(new \App\Jobs\GetPriceRecordJob('ATONE'));
     }
 }
