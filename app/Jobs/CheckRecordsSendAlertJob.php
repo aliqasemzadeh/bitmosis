@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Models\Record;
+use App\Models\Symbol;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
@@ -26,6 +27,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
     {
         bcscale(8);
 
+
         $record = Record::where('symbol', $this->symbol)->latest()->first();
 
         // Get more records for EMA calculation
@@ -46,7 +48,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         // Calculate price changes
         $changes = [];
         for ($i = 1; $i < $records->count(); $i++) {
-            $changes[] = $records[$i]->price - $records[$i-1]->price;
+            $changes[] = $records[$i]->price - $records[$i - 1]->price;
         }
 
         // Calculate gains and losses
@@ -116,80 +118,80 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             }
         }
 
-        if(bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.0000001)) {
-            $emaMessage = $ema !== null ? PHP_EOL."200-EMA: ".number_format($ema, 8) : '';
+        if (bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.0000001)) {
+            $emaMessage = $ema !== null ? PHP_EOL . "200-EMA: " . number_format($ema, 8) : '';
             $emaSignal = '';
             if ($ema !== null) {
-                $emaSignal = PHP_EOL."200-EMA Bias: ".$emaBias;
+                $emaSignal = PHP_EOL . "200-EMA Bias: " . $emaBias;
             }
 
-            SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.
-                'Alert: ' . $this->symbol.PHP_EOL .
-                'Minimum Price Reached.'.PHP_EOL.
-                "Price: ".$record->price.PHP_EOL.
-                "RSI: ".$rsi.
-                $emaMessage.
+            SendTelegramMessageJob::dispatch("🟢🟢🟢" . PHP_EOL .
+                'Alert: ' . $this->symbol . PHP_EOL .
+                'Minimum Price Reached.' . PHP_EOL .
+                "Price: " . $record->price . PHP_EOL .
+                "RSI: " . $rsi .
+                $emaMessage .
                 $emaSignal, 7689284719);
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Minimum Price Reached' . PHP_EOL . "Price: " . $record->price);
 
             // Original buy signal with RSI condition
-            if($rsi > 70) {
-                SendTelegramMessageJob::dispatch("🟢🟢🟢".PHP_EOL.
-                    'Alert: ' . $this->symbol.PHP_EOL .
-                    'Buy.'.PHP_EOL.
-                    "Price: ".$record->price.PHP_EOL.
-                    "RSI: ".$rsi.
-                    $emaMessage.
+            if ($rsi > 70) {
+                SendTelegramMessageJob::dispatch("🟢🟢🟢" . PHP_EOL .
+                    'Alert: ' . $this->symbol . PHP_EOL .
+                    'Buy.' . PHP_EOL .
+                    "Price: " . $record->price . PHP_EOL .
+                    "RSI: " . $rsi .
+                    $emaMessage .
                     $emaSignal, 7689284719);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Buy' . PHP_EOL . "Price: " . $record->price);
             }
         }
 
 
-        if(bccomp($record->price,  $max) == 1 || abs($record->price - $max) < ($record->price * 0.0000001)) {
-            $emaMessage = $ema !== null ? PHP_EOL."200-EMA: ".number_format($ema, 8) : '';
+        if (bccomp($record->price, $max) == 1 || abs($record->price - $max) < ($record->price * 0.0000001)) {
+            $emaMessage = $ema !== null ? PHP_EOL . "200-EMA: " . number_format($ema, 8) : '';
             $emaSignal = '';
             if ($ema !== null) {
-                $emaSignal = PHP_EOL."200-EMA Bias: ".$emaBias;
+                $emaSignal = PHP_EOL . "200-EMA Bias: " . $emaBias;
             }
 
-            SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.
-                'Alert: ' . $this->symbol.PHP_EOL .
-                'Maximum Price Reached.'.PHP_EOL.
-                "Price: ".$record->price.PHP_EOL.
-                "RSI: ".$rsi.
-                $emaMessage.
+            SendTelegramMessageJob::dispatch("🔴🔴🔴" . PHP_EOL .
+                'Alert: ' . $this->symbol . PHP_EOL .
+                'Maximum Price Reached.' . PHP_EOL .
+                "Price: " . $record->price . PHP_EOL .
+                "RSI: " . $rsi .
+                $emaMessage .
                 $emaSignal, 7689284719);
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Maximum Price Reached' . PHP_EOL . "Price: " . $record->price);
 
             // Original sale signal with RSI condition
-            if($rsi < 30) {
-                SendTelegramMessageJob::dispatch("🔴🔴🔴".PHP_EOL.
-                    'Alert: ' . $this->symbol.PHP_EOL .
-                    'Sale.'.PHP_EOL.
-                    "Price: ".$record->price.PHP_EOL.
-                    "RSI: ".$rsi.
-                    $emaMessage.
+            if ($rsi < 30) {
+                SendTelegramMessageJob::dispatch("🔴🔴🔴" . PHP_EOL .
+                    'Alert: ' . $this->symbol . PHP_EOL .
+                    'Sale.' . PHP_EOL .
+                    "Price: " . $record->price . PHP_EOL .
+                    "RSI: " . $rsi .
+                    $emaMessage .
                     $emaSignal, 7689284719);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
             }
         }
 
-        if(date('i') == 5) {
+        if (date('i') == 5) {
             $emaInfo = '';
             if ($ema !== null) {
-                $emaInfo = '200-EMA: '.number_format($ema, 8).PHP_EOL
-                    . '200-EMA Bias: '.$emaBias.PHP_EOL;
+                $emaInfo = '200-EMA: ' . number_format($ema, 8) . PHP_EOL
+                    . '200-EMA Bias: ' . $emaBias . PHP_EOL;
             }
 
             SendTelegramMessageJob::dispatch(
-                "🈁🈁🈁".PHP_EOL.'Detail: '.PHP_EOL
-                . $this->symbol .PHP_EOL
-                . 'Price: '.$record->price.PHP_EOL
-                . 'RSI: '.$rsi.PHP_EOL
+                "🈁🈁🈁" . PHP_EOL . 'Detail: ' . PHP_EOL
+                . $this->symbol . PHP_EOL
+                . 'Price: ' . $record->price . PHP_EOL
+                . 'RSI: ' . $rsi . PHP_EOL
                 . $emaInfo
-                . 'Minimum: '.$min.PHP_EOL
-                . 'Maximum: '.$max.PHP_EOL
+                . 'Minimum: ' . $min . PHP_EOL
+                . 'Maximum: ' . $max . PHP_EOL
                 ,
                 7689284719
             );

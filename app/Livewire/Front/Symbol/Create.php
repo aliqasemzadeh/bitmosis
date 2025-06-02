@@ -3,6 +3,7 @@
 namespace App\Livewire\Front\Symbol;
 
 use App\Models\Symbol;
+use Flux\Flux;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Illuminate\Support\Facades\Storage;
@@ -15,6 +16,8 @@ class Create extends Component
     public $symbol;
     public $description;
     public $icon;
+    public $status = 'active';
+    public $row_number = 1;
 
     protected function rules()
     {
@@ -23,6 +26,8 @@ class Create extends Component
             'symbol' => 'required|string|max:255|unique:symbols,symbol',
             'description' => 'nullable|string',
             'icon' => 'nullable|image|mimes:png|max:1024',
+            'status' => 'required|string|in:active,inactive',
+            'row_number' => 'required|integer|min:0',
         ];
     }
 
@@ -33,20 +38,22 @@ class Create extends Component
         $data = [
             'title' => $this->title,
             'symbol' => $this->symbol,
+            'row_number' => $this->row_number,
             'description' => $this->description,
-            'status' => 'active',
+            'status' => $this->status,
         ];
 
         if ($this->icon) {
-            $iconPath = $this->icon->store('icons', 'public');
+            $iconPath = $this->icon->storePublicly('icons', 'public');
             $data['icon'] = $iconPath;
         }
 
         Symbol::create($data);
 
-        $this->reset(['title', 'symbol', 'description', 'icon']);
-        $this->dispatch('symbol-created');
-        $this->dispatch('close-modal', 'front.symbol.create.modal');
+        $this->reset();
+        $this->dispatch('front.symbol.index.render');
+        Flux::modal('front.symbol.create.modal')->close();
+        Flux::toast('Your changes have been saved.');
     }
 
     public function render()

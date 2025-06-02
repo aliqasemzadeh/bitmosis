@@ -2,19 +2,22 @@
     <div class="relative mb-6 w-full">
         <div class="flex justify-between items-center">
             <div>
-                <flux:heading size="xl" level="1">{{ __('jetadmin.contacts') }}</flux:heading>
-                <flux:subheading size="lg" class="mb-6">{{ __('jetadmin.contacts_description') }}</flux:subheading>
+                <flux:heading size="xl" level="1">{{ __('Symbols') }}</flux:heading>
+                <flux:subheading size="lg" class="mb-6">{{ __('You can manage symbols here.') }}</flux:subheading>
             </div>
             <flux:modal.trigger name="front.symbol.create.modal">
-                <flux:button variant="primary">Create Symbol</flux:button>
+                <flux:button variant="primary">{{ __('Create Symbol') }}</flux:button>
             </flux:modal.trigger>
         </div>
         <flux:separator variant="subtle" />
     </div>
     <livewire:front.symbol.create />
+    <livewire:front.symbol.edit />
     <flux:table>
         <flux:table.columns>
-            <flux:table.column>Symbol</flux:table.column>
+            <flux:table.column>Title</flux:table.column>
+            <flux:table.column>Code</flux:table.column>
+            <flux:table.column>Status</flux:table.column>
             <flux:table.column>Actions</flux:table.column>
         </flux:table.columns>
 
@@ -22,15 +25,24 @@
             @foreach($symbols as $symbol)
                 <flux:table.row :key="$symbol->id">
                     <flux:table.cell class="flex items-center gap-3">
+                        <flux:avatar circle size="xs" src="{{ $symbol->icon_url }}" />
                         {{ $symbol->title }}
-                    </flux:table.cell>
-
-                    <flux:table.cell>
-                        <flux:badge size="sm" inset="top bottom">{{ $symbol->status }}</flux:badge>
                     </flux:table.cell>
                     <flux:table.cell variant="strong">{{ $symbol->symbol }}</flux:table.cell>
                     <flux:table.cell>
-                        <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom"></flux:button>
+                        @if($symbol->status === 'active')
+                            <flux:badge size="sm" inset="top bottom" variant="lime">{{ $symbol->status }}</flux:badge>
+                        @else
+                            <flux:badge size="sm" inset="top bottom" variant="zinc">{{ $symbol->status }}</flux:badge>
+                        @endif
+                    </flux:table.cell>
+
+                    <flux:table.cell>
+                        <div class="flex space-x-2">
+                            <flux:modal.trigger name="front.symbol.edit.modal" wire:click="$dispatch('front.symbol.edit.assign-data', { id: {{ $symbol->id }} })">
+                                <flux:button variant="ghost" size="sm" icon="pencil" inset="top bottom"></flux:button>
+                            </flux:modal.trigger>
+                        </div>
                     </flux:table.cell>
                 </flux:table.row>
             @endforeach

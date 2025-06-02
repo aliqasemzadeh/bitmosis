@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "cbb450e813ee87de22450866d51224e2",
+    "content-hash": "91cceff4f31c7876f9549ac3fbfc28c7",
     "packages": [
         {
             "name": "aws/aws-crt-php",
@@ -3208,84 +3208,6 @@
                 }
             ],
             "time": "2024-07-20T21:41:07+00:00"
-        },
-        {
-            "name": "power-components/livewire-powergrid",
-            "version": "v6.3.2",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/Power-Components/livewire-powergrid.git",
-                "reference": "b2d0b39f5d4631c0d1150730ed325863a64bff89"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/Power-Components/livewire-powergrid/zipball/b2d0b39f5d4631c0d1150730ed325863a64bff89",
-                "reference": "b2d0b39f5d4631c0d1150730ed325863a64bff89",
-                "shasum": ""
-            },
-            "require": {
-                "laravel/prompts": "*",
-                "livewire/livewire": "^3.6.0",
-                "php": "^8.2"
-            },
-            "require-dev": {
-                "composer/composer": "^2.7.9",
-                "laradumps/laradumps": "^3.2|^4.0",
-                "larastan/larastan": "^2.0|^3.0",
-                "laravel/pint": "1.17",
-                "laravel/scout": "^10.11.3",
-                "openspout/openspout": "^4.24.5",
-                "orchestra/testbench": "^9.4|^10.0",
-                "pestphp/pest": "^2.35.1|^3.0"
-            },
-            "suggest": {
-                "openspout/openspout": "Required to export XLS and CSV"
-            },
-            "type": "library",
-            "extra": {
-                "laravel": {
-                    "providers": [
-                        "PowerComponents\\LivewirePowerGrid\\Providers\\PowerGridServiceProvider"
-                    ]
-                }
-            },
-            "autoload": {
-                "files": [
-                    "src/functions.php"
-                ],
-                "psr-4": {
-                    "PowerComponents\\LivewirePowerGrid\\": "src"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Luan Freitas",
-                    "email": "luanfreitas10@protonmail.com",
-                    "role": "Developer"
-                },
-                {
-                    "name": "DanSysAnalyst",
-                    "email": "daniel@sysanalyst.eu",
-                    "role": "Developer"
-                }
-            ],
-            "description": "PowerGrid generates Advanced Datatables using Laravel Livewire.",
-            "homepage": "https://github.com/power-components/livewire-powergrid",
-            "support": {
-                "issues": "https://github.com/Power-Components/livewire-powergrid/issues",
-                "source": "https://github.com/Power-Components/livewire-powergrid/tree/v6.3.2"
-            },
-            "funding": [
-                {
-                    "url": "https://github.com/luanfreitasdev",
-                    "type": "github"
-                }
-            ],
-            "time": "2025-04-28T19:24:40+00:00"
         },
         {
             "name": "psr/clock",

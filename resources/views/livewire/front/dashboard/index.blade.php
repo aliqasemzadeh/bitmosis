@@ -1,7 +1,7 @@
 <div>
     <div class="relative mb-6 w-full">
-        <flux:heading size="xl" level="1">{{ __('jetadmin.contacts') }}</flux:heading>
-        <flux:subheading size="lg" class="mb-6">{{ __('jetadmin.contacts_description') }}</flux:subheading>
+        <flux:heading size="xl" level="1">{{ __('Contacts') }}</flux:heading>
+        <flux:subheading size="lg" class="mb-6">{{ __('Manage your contacts and communication') }}</flux:subheading>
         <flux:separator variant="subtle" />
     </div>
 

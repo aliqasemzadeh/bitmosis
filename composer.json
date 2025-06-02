@@ -18,7 +18,6 @@
         "livewire/flux-pro": "^2.1",
         "livewire/volt": "^1.7.0",
         "opcodesio/log-viewer": "^3.17",
-        "power-components/livewire-powergrid": "^6.3",
         "taapi/php-client": "^1.1"
     },
     "require-dev": {

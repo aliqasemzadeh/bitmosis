@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Symbol;
 use Illuminate\Console\Command;
 
 class DispatchGetPriceRecordsCommand extends Command
@@ -25,6 +26,9 @@ class DispatchGetPriceRecordsCommand extends Command
      */
     public function handle()
     {
-        dispatch(new \App\Jobs\GetPriceRecordJob($this->argument('symbol')));
+        $symbols = Symbol::all();
+        foreach ($symbols as $symbol) {
+            dispatch(new \App\Jobs\GetPriceRecordJob($symbol->symbol));
+        }
     }
 }

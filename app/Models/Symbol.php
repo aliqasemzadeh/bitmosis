@@ -30,4 +30,18 @@ class Symbol extends Model
     {
         return $this->hasMany(Record::class, 'symbol', 'code');
     }
+
+    /**
+     * Get the URL for the symbol's icon.
+     *
+     * @return string
+     */
+    public function getIconUrlAttribute(): string
+    {
+        if ($this->icon) {
+            return asset('storage/' . $this->icon);
+        }
+
+        return asset('images/default-icon.png');
+    }
 }
