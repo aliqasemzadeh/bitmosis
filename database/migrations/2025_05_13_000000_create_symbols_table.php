@@ -13,10 +13,11 @@ return new class extends Migration
     {
         Schema::create('symbols', function (Blueprint $table) {
             $table->id();
-            $table->string('code')->unique()->index();
-            $table->string('name');
+            $table->string('title');
+            $table->string('symbol')->unique()->index();
+            $table->string('icon')->nullable();
             $table->text('description')->nullable();
-            $table->boolean('active')->default(true);
+            $table->text('options')->nullable();
             $table->timestamps();
             $table->softDeletes();
         });
