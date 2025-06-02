@@ -11,35 +11,7 @@
         </div>
         <flux:separator variant="subtle" />
     </div>
-
-
     <livewire:front.symbol.create />
-
-    <flux:modal.trigger name="edit-profile">
-        <flux:button>Edit profile</flux:button>
-    </flux:modal.trigger>
-
-    <flux:modal name="edit-profile" :show="false" class="md:w-96">
-        <div class="space-y-6">
-            <div>
-                <flux:heading size="lg">Update profile</flux:heading>
-                <flux:text class="mt-2">Make changes to your personal details.</flux:text>
-            </div>
-
-            <flux:input label="Name" placeholder="Your name" />
-
-            <flux:input label="Date of birth" type="date" />
-
-            <div class="flex justify-between">
-                <flux:modal.close>
-                    <flux:button variant="subtle">Cancel</flux:button>
-                </flux:modal.close>
-
-                <flux:button type="submit" variant="primary">Save changes</flux:button>
-            </div>
-        </div>
-    </flux:modal>
-
     <flux:table>
         <flux:table.columns>
             <flux:table.column>Symbol</flux:table.column>
@@ -54,9 +26,9 @@
                     </flux:table.cell>
 
                     <flux:table.cell>
-                        <flux:badge size="sm" inset="top bottom">{{ $order->status }}</flux:badge>
+                        <flux:badge size="sm" inset="top bottom">{{ $symbol->status }}</flux:badge>
                     </flux:table.cell>
-                    <flux:table.cell variant="strong">{{ $order->symbol }}</flux:table.cell>
+                    <flux:table.cell variant="strong">{{ $symbol->symbol }}</flux:table.cell>
                     <flux:table.cell>
                         <flux:button variant="ghost" size="sm" icon="ellipsis-horizontal" inset="top bottom"></flux:button>
                     </flux:table.cell>

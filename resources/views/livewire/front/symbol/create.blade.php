@@ -1,4 +1,4 @@
-<flux:modal name="front.symbol.create.modal" :show="false" variant="flyout" position="right">
+<flux:modal name="front.symbol.create.modal" variant="flyout" position="right">
     <div class="space-y-6">
         <div class="flex justify-between items-center">
             <div>

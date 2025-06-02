@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id();
             $table->string('title');
             $table->string('symbol')->unique()->index();
+            $table->string('status')->default('active')->index();
             $table->string('icon')->nullable();
             $table->text('description')->nullable();
             $table->text('options')->nullable();
