@@ -1,38 +1,43 @@
-<flux:modal name="front.symbol.create.modal" variant="flyout" position="right">
+<flux:modal name="front.symbol.create.modal" :show="false" variant="flyout" position="right">
     <div class="space-y-6">
-        <div>
-            <flux:heading size="lg">{{ __('Create Symbol') }}</flux:heading>
-            <flux:text class="mt-2">{{ __('You can ') }}</flux:text>
+        <div class="flex justify-between items-center">
+            <div>
+                <flux:heading size="lg">{{ __('Create Symbol') }}</flux:heading>
+                <flux:text class="mt-2">{{ __('Create a new symbol with icon (PNG only)') }}</flux:text>
+            </div>
+            <flux:modal.close>
+                <flux:button variant="ghost" icon="x-mark" size="sm"></flux:button>
+            </flux:modal.close>
         </div>
 
         <!-- Modal body -->
         <form wire:submit="create" method="post">
             <div class="pb-2">
                 <flux:field>
-                    <flux:field>
-                        <flux:label>{{ __('jetadmin.name') }}</flux:label>
+                    <flux:label>{{ __('jetadmin.title') }}</flux:label>
 
-                        <flux:input wire:model="name" type="text" />
+                    <flux:input wire:model="title" type="text" />
 
-                        <flux:error name="name" />
-                    </flux:field>
+                    <flux:error name="title" />
                 </flux:field>
+
                 <flux:field>
-                    <flux:label>{{ __('jetadmin.address') }}</flux:label>
+                    <flux:label>{{ __('jetadmin.symbol') }}</flux:label>
 
-                    <flux:input wire:model="address" type="address" />
+                    <flux:input wire:model="symbol" type="text" />
 
-                    <flux:error name="address" />
+                    <flux:error name="symbol" />
                 </flux:field>
 
                 <flux:textarea wire:model="description" :label="__('jetadmin.description')" rows="auto" />
 
                 <flux:field>
-                    <flux:label>{{ __('jetadmin.image') }}</flux:label>
+                    <flux:label>{{ __('jetadmin.icon') }}</flux:label>
 
-                    <flux:input wire:model="image" type="file" />
+                    <flux:input wire:model="icon" type="file" accept=".png" />
+                    <div class="text-xs text-gray-500 mt-1">{{ __('Only PNG files are accepted') }}</div>
 
-                    <flux:error name="image" />
+                    <flux:error name="icon" />
                 </flux:field>
 
             </div>

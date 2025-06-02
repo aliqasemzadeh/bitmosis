@@ -11,14 +11,16 @@ class Symbol extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'code',
-        'name',
+        'title',
+        'symbol',
         'description',
-        'active',
+        'icon',
+        'status',
+        'options',
     ];
 
     protected $casts = [
-        'active' => 'boolean',
+        'options' => 'array',
     ];
 
     /**
