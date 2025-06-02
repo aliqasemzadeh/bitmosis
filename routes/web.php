@@ -3,12 +3,6 @@
 use Illuminate\Support\Facades\Route;
 use Livewire\Volt\Volt;
 
-Route::get('/', \App\Livewire\Front\Dashboard\Index::class)->name('home');
-Route::get('/symbol/index', \App\Livewire\Front\Symbol\Index::class)->name('symbol.index');
-
-Route::view('dashboard', 'dashboard')
-    ->middleware(['auth', 'verified'])
-    ->name('dashboard');
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/profile');
@@ -16,6 +10,13 @@ Route::middleware(['auth'])->group(function () {
     Volt::route('settings/profile', 'settings.profile')->name('settings.profile');
     Volt::route('settings/password', 'settings.password')->name('settings.password');
     Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
+
+
+    Route::get('/', \App\Livewire\Front\Dashboard\Index::class)->name('home');
+    Route::get('/dashboard', \App\Livewire\Front\Dashboard\Index::class)->name('dashboard');
+    Route::get('/dashboard/index', \App\Livewire\Front\Dashboard\Index::class)->name('dashboard.index');
+    Route::get('/symbol/index', \App\Livewire\Front\Symbol\Index::class)->name('symbol.index');
+
 
 });
 

@@ -1,7 +1,11 @@
 <div>
-    <flux:modal.trigger name="symbol.create">
-        <flux:button>{{ __('Create Symbol') }}</flux:button>
-    </flux:modal.trigger>
+    <div class="relative mb-6 w-full">
+        <flux:heading size="xl" level="1">{{ __('jetadmin.contacts') }}</flux:heading>
+        <flux:subheading size="lg" class="mb-6">{{ __('jetadmin.contacts_description') }}</flux:subheading>
+        <flux:separator variant="subtle" />
+    </div>
+
+
     <livewire:front.symbol.create />
 
     <flux:table>

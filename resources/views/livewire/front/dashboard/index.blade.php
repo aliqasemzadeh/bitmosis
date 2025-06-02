@@ -1,4 +1,10 @@
 <div>
+    <div class="relative mb-6 w-full">
+        <flux:heading size="xl" level="1">{{ __('jetadmin.contacts') }}</flux:heading>
+        <flux:subheading size="lg" class="mb-6">{{ __('jetadmin.contacts_description') }}</flux:subheading>
+        <flux:separator variant="subtle" />
+    </div>
+
     <flux:chart wire:model="data" class="aspect-3/1">
         <flux:chart.svg>
             <flux:chart.line field="price" class="text-pink-500 dark:text-pink-400" />
