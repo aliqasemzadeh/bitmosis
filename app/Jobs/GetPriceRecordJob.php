@@ -29,12 +29,18 @@ class GetPriceRecordJob implements ShouldQueue
         $symbol = Symbol::where('symbol', $this->symbol)->first();
         try {
 
+
+
             $data = Http::get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->json();
 
             $record = new Record();
             $record->symbol = $this->symbol;
             $record->price = $data[$symbol->row_number]['price'];
             $record->save();
+
+            if($symbol->symbol == 'OSMO') {
+                Log::info("OSMO Data: " . $data);
+            }
 
         } catch (\Exception $e) {
             Log::error($e->getMessage());

@@ -42,6 +42,7 @@
                             <flux:modal.trigger name="front.symbol.edit.modal" wire:click="$dispatch('front.symbol.edit.assign-data', { id: {{ $symbol->id }} })">
                                 <flux:button variant="ghost" size="sm" icon="pencil" inset="top bottom"></flux:button>
                             </flux:modal.trigger>
+                            <flux:button variant="ghost" href="{{ route('symbol.chart', [$symbol->symbol]) }}" size="sm" icon="chart-bar" inset="top bottom"></flux:button>
                         </div>
                     </flux:table.cell>
                 </flux:table.row>

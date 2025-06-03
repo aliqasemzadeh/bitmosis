@@ -5,7 +5,7 @@
         <flux:separator variant="subtle" />
     </div>
 
-    <flux:chart wire:model="data" class="aspect-3/1">
+    <flux:chart wire:model="data" class="aspect-3/1" wire:poll.60s>
         <flux:chart.svg>
             <flux:chart.line field="price" class="text-pink-500 dark:text-pink-400" />
 
