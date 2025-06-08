@@ -17,6 +17,7 @@
         <flux:table.columns>
             <flux:table.column>Title</flux:table.column>
             <flux:table.column>Code</flux:table.column>
+            <flux:table.column>Price</flux:table.column>
             <flux:table.column>Status</flux:table.column>
             <flux:table.column>Actions</flux:table.column>
         </flux:table.columns>
@@ -28,9 +29,8 @@
                         <flux:avatar circle size="xs" src="{{ $symbol->icon_url }}" />
                         {{ $symbol->title }}
                     </flux:table.cell>
-                    <flux:table.cell variant="strong">{{ $symbol->symbol }}
-                    {{ $symbol->getLatestRecordWithCache() }}
-                    </flux:table.cell>
+                    <flux:table.cell variant="strong">{{ $symbol->symbol }}</flux:table.cell>
+                    <flux:table.cell>{{ $symbol->getLatestRecordWithCache() }}</flux:table.cell>
                     <flux:table.cell>
                         @if($symbol->status === 'active')
                             <flux:badge size="sm" inset="top bottom" variant="lime">{{ $symbol->status }}</flux:badge>

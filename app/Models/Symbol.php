@@ -16,6 +16,7 @@ class Symbol extends Model
         'title',
         'symbol',
         'description',
+        'row_number',
         'icon',
         'status',
         'options',
@@ -48,18 +49,21 @@ class Symbol extends Model
     }
 
     /**
-     * Get the latest record for this symbol with 1-minute caching.
+     * Get the latest record price for this symbol with 1-minute caching.
+     * Returns 0 if no record exists.
      *
-     * @return \App\Models\Record|null
+     * @return float
      */
     public function getLatestRecordWithCache()
     {
         $cacheKey = 'symbol_latest_record_' . $this->code;
 
         return Cache::remember($cacheKey, 60, function () {
-            return Record::where('symbol', $this->code)
+            $record = Record::where('symbol', $this->code)
                 ->latest()
                 ->first();
+
+            return $record ? $record->price : 0;
         });
     }
 }

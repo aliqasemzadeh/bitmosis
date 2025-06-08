@@ -11,7 +11,8 @@ use Livewire\Component;
 
 class Chart extends Component
 {
-    public  string $symbol;
+    public string $symbol;
+    public Symbol $symbolModel;
     public array $data = [];
     public function mount($symbol)
     {
@@ -31,6 +32,7 @@ class Chart extends Component
         }
 
         $this->data = array_reverse($this->data);
+        $this->symbolModel = Symbol::where('symbol', $this->symbol)->first();
         return view('livewire.front.symbol.chart');
     }
 }
