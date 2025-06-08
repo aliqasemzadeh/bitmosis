@@ -5,6 +5,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
+use App\Models\Record;
 
 class Symbol extends Model
 {
@@ -43,5 +45,21 @@ class Symbol extends Model
         }
 
         return asset('images/default-icon.png');
+    }
+
+    /**
+     * Get the latest record for this symbol with 1-minute caching.
+     *
+     * @return \App\Models\Record|null
+     */
+    public function getLatestRecordWithCache()
+    {
+        $cacheKey = 'symbol_latest_record_' . $this->code;
+
+        return Cache::remember($cacheKey, 60, function () {
+            return Record::where('symbol', $this->code)
+                ->latest()
+                ->first();
+        });
     }
 }

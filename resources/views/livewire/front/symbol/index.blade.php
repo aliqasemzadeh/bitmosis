@@ -28,7 +28,9 @@
                         <flux:avatar circle size="xs" src="{{ $symbol->icon_url }}" />
                         {{ $symbol->title }}
                     </flux:table.cell>
-                    <flux:table.cell variant="strong">{{ $symbol->symbol }}</flux:table.cell>
+                    <flux:table.cell variant="strong">{{ $symbol->symbol }}
+                    {{ $symbol->getLatestRecordWithCache() }}
+                    </flux:table.cell>
                     <flux:table.cell>
                         @if($symbol->status === 'active')
                             <flux:badge size="sm" inset="top bottom" variant="lime">{{ $symbol->status }}</flux:badge>
