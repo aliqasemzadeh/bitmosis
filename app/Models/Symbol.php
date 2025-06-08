@@ -56,10 +56,10 @@ class Symbol extends Model
      */
     public function getLatestRecordWithCache()
     {
-        $cacheKey = 'symbol_latest_record_' . $this->code;
+        $cacheKey = 'symbol_latest_record_' . $this->symbol;
 
         return Cache::remember($cacheKey, 60, function () {
-            $record = Record::where('symbol', $this->code)
+            $record = Record::where('symbol', $this->symbol)
                 ->latest()
                 ->first();
 
