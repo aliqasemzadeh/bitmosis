@@ -34,7 +34,7 @@ class SendTelegramMessageJob implements ShouldQueue
                 Log::error("Telegram error:".$response->getBody());
             }
         } catch (\Exception $e) {
-            Log::error($e->getMessage());
+            Log::error("SendTelegramMessageJob:".$e->getMessage());
         }
     }
 }
