@@ -30,7 +30,7 @@
                         {{ $symbol->title }}
                     </flux:table.cell>
                     <flux:table.cell variant="strong">{{ $symbol->symbol }}</flux:table.cell>
-                    <flux:table.cell>{{ $symbol->getLatestRecordWithCache() }}</flux:table.cell>
+                    <flux:table.cell>{{ is_array($symbol->getLatestRecordWithCache()) ? 'N/A' : $symbol->getLatestRecordWithCache() }}</flux:table.cell>
                     <flux:table.cell>
                         @if($symbol->status === 'active')
                             <flux:badge size="sm" inset="top bottom" variant="lime">{{ $symbol->status }}</flux:badge>

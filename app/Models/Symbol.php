@@ -52,18 +52,25 @@ class Symbol extends Model
      * Get the latest record price for this symbol with 1-minute caching.
      * Returns 0 if no record exists.
      *
-     * @return float
+     * @return float|string
      */
     public function getLatestRecordWithCache()
     {
         $cacheKey = 'symbol_latest_record_' . $this->symbol;
 
-        return Cache::remember($cacheKey, 60, function () {
+        $result = Cache::remember($cacheKey, 60, function () {
             $record = Record::where('symbol', $this->symbol)
                 ->latest()
                 ->first();
 
             return $record ? $record->price : 0;
         });
+
+        // Ensure we always return a scalar value
+        if (is_array($result)) {
+            return 'N/A'; // or return a default value like 0
+        }
+
+        return $result;
     }
 }
