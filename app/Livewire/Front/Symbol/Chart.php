@@ -22,7 +22,7 @@ class Chart extends Component
     #[Layout('components.layouts.app')]
     public function render()
     {
-        $records = Record::where('symbol', $this->symbol)->latest()->take(config('bitmosis.range_checker'))->get();
+        $records = Record::where('symbol', $this->symbol)->latest()->take(config('bitmosis.range_checker') * 72 )->get();
         $this->data = [];
         $n = 0;
         foreach ($records as  $record) {

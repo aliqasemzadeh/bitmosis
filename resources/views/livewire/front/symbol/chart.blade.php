@@ -9,7 +9,7 @@
         <flux:chart.svg>
             <flux:chart.line field="price" class="text-pink-500 dark:text-pink-400" />
 
-            <flux:chart.axis axis="x" field="created_at" tick-count="20">
+            <flux:chart.axis axis="x" field="created_at" tick-count="120">
                 <flux:chart.axis.line />
                 <flux:chart.axis.tick />
             </flux:chart.axis>
