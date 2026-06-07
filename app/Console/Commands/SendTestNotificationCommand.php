@@ -35,17 +35,17 @@ class SendTestNotificationCommand extends Command
 
             if ($type === 'max') {
                 $maxPrice = \App\Models\Record::where('symbol', $symbol)->max('price');
-                $message = "Max price for {$symbol}: {$maxPrice}";
+                $message = "حداکثر قیمت برای {$symbol}: {$maxPrice}";
             } elseif ($type === 'min') {
                 $minPrice = \App\Models\Record::where('symbol', $symbol)->min('price');
-                $message = "Min price for {$symbol}: {$minPrice}";
+                $message = "حداقل قیمت برای {$symbol}: {$minPrice}";
             }
         } elseif (trim(strtoupper($message)) === 'BTC') {
             $symbol = 'BTC';
             $maxPrice = \App\Models\Record::where('symbol', $symbol)->max('price');
             $minPrice = \App\Models\Record::where('symbol', $symbol)->min('price');
             $lastPrice = \App\Models\Record::where('symbol', $symbol)->latest()->value('price');
-            $message = "BTC Price: {$lastPrice}\nMax: {$maxPrice}\nMin: {$minPrice}";
+            $message = "قیمت BTC: {$lastPrice}\nحداکثر: {$maxPrice}\nحداقل: {$minPrice}";
         }
 
         $this->info("Dispatching test notification: {$message}");
