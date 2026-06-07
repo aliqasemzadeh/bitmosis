@@ -2,10 +2,9 @@
 
 namespace App\Jobs;
 
-use App\Jobs\SendTelegramMessageJob;
-use App\Jobs\SendSmsMessageJob;
+use App\Jobs\Notification\SendSmsMessageJob;
+use App\Jobs\Notification\SendTelegramMessageJob;
 use App\Models\Record;
-use App\Models\Symbol;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Log;
