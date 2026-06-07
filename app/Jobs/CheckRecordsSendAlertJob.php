@@ -65,8 +65,8 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         }
 
         // Calculate average gain and average loss
-        $avgGain = array_sum(array_slice($gains, 0, config('bitmosis.range_checker'))) / config('bitmosis.range_checker');
-        $avgLoss = array_sum(array_slice($losses, 0, config('bitmosis.range_checker'))) / config('bitmosis.range_checker');
+        $avgGain = array_sum(array_slice($gains, -config('bitmosis.range_checker'))) / config('bitmosis.range_checker');
+        $avgLoss = array_sum(array_slice($losses, -config('bitmosis.range_checker'))) / config('bitmosis.range_checker');
 
         // Calculate RS and RSI
         if ($avgLoss == 0) {
@@ -100,20 +100,20 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             if ($record->price > $ema) {
                 $priceDifference = ($record->price - $ema) / $ema * 100;
                 if ($priceDifference > 5) {
-                    $emaBias = "Strongly Bullish";
+                    $emaBias = "بسیار صعودی";
                 } elseif ($priceDifference > 2) {
-                    $emaBias = "Moderately Bullish";
+                    $emaBias = "صعودی";
                 } else {
-                    $emaBias = "Slightly Bullish";
+                    $emaBias = "کمی صعودی";
                 }
             } else {
                 $priceDifference = ($ema - $record->price) / $ema * 100;
                 if ($priceDifference > 5) {
-                    $emaBias = "Strongly Bearish";
+                    $emaBias = "بسیار نزولی";
                 } elseif ($priceDifference > 2) {
-                    $emaBias = "Moderately Bearish";
+                    $emaBias = "نزولی";
                 } else {
-                    $emaBias = "Slightly Bearish";
+                    $emaBias = "کمی نزولی";
                 }
             }
         }
@@ -125,17 +125,14 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         }
 
         if (bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.0000001)) {
-            $emaMessage = $ema !== null ? PHP_EOL . "200-EMA: " . number_format($ema, 8) : '';
-            $emaSignal = '';
-            if ($ema !== null) {
-                $emaSignal = PHP_EOL . "200-EMA Bias: " . $emaBias;
-            }
+            $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 2) : '';
+            $emaSignal = $ema !== null ? PHP_EOL . "روند: " . $emaBias : '';
 
             SendNotificationJob::dispatch("🟢🟢🟢" . PHP_EOL .
-                'Alert: ' . $this->symbol . PHP_EOL .
-                'Minimum Price Reached.' . PHP_EOL .
-                "Price: " . $formattedPrice . PHP_EOL .
-                "RSI: " . $rsi .
+                'هشدار: ' . $this->symbol . PHP_EOL .
+                'حداقل قیمت' . PHP_EOL .
+                "قیمت: " . $formattedPrice . PHP_EOL .
+                "RSI: " . round($rsi, 2) .
                 $emaMessage .
                 $emaSignal);
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Minimum Price Reached' . PHP_EOL . "Price: " . $record->price);
@@ -143,10 +140,10 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             // Original buy signal with RSI condition
             if ($rsi > 70) {
                 SendNotificationJob::dispatch("🟢🟢🟢" . PHP_EOL .
-                    'Alert: ' . $this->symbol . PHP_EOL .
-                    'Buy.' . PHP_EOL .
-                    "Price: " . $formattedPrice . PHP_EOL .
-                    "RSI: " . $rsi .
+                    'هشدار: ' . $this->symbol . PHP_EOL .
+                    'خرید' . PHP_EOL .
+                    "قیمت: " . $formattedPrice . PHP_EOL .
+                    "RSI: " . round($rsi, 2) .
                     $emaMessage .
                     $emaSignal);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Buy' . PHP_EOL . "Price: " . $record->price);
@@ -155,17 +152,14 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
 
         if (bccomp($record->price, $max) == 1 || abs($record->price - $max) < ($record->price * 0.0000001)) {
-            $emaMessage = $ema !== null ? PHP_EOL . "200-EMA: " . number_format($ema, 8) : '';
-            $emaSignal = '';
-            if ($ema !== null) {
-                $emaSignal = PHP_EOL . "200-EMA Bias: " . $emaBias;
-            }
+            $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 2) : '';
+            $emaSignal = $ema !== null ? PHP_EOL . "روند: " . $emaBias : '';
 
             SendNotificationJob::dispatch("🔴🔴🔴" . PHP_EOL .
-                'Alert: ' . $this->symbol . PHP_EOL .
-                'Maximum Price Reached.' . PHP_EOL .
-                "Price: " . $formattedPrice . PHP_EOL .
-                "RSI: " . $rsi .
+                'هشدار: ' . $this->symbol . PHP_EOL .
+                'حداکثر قیمت' . PHP_EOL .
+                "قیمت: " . $formattedPrice . PHP_EOL .
+                "RSI: " . round($rsi, 2) .
                 $emaMessage .
                 $emaSignal);
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Maximum Price Reached' . PHP_EOL . "Price: " . $record->price);
@@ -173,10 +167,10 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             // Original sale signal with RSI condition
             if ($rsi < 30) {
                 SendNotificationJob::dispatch("🔴🔴🔴" . PHP_EOL .
-                    'Alert: ' . $this->symbol . PHP_EOL .
-                    'Sale.' . PHP_EOL .
-                    "Price: " . $formattedPrice . PHP_EOL .
-                    "RSI: " . $rsi .
+                    'هشدار: ' . $this->symbol . PHP_EOL .
+                    'فروش' . PHP_EOL .
+                    "قیمت: " . $formattedPrice . PHP_EOL .
+                    "RSI: " . round($rsi, 2) .
                     $emaMessage .
                     $emaSignal);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
@@ -186,18 +180,18 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         if (date('i') == 5) {
             $emaInfo = '';
             if ($ema !== null) {
-                $emaInfo = '200-EMA: ' . number_format($ema, 8) . PHP_EOL
-                    . '200-EMA Bias: ' . $emaBias . PHP_EOL;
+                $emaInfo = 'EMA: ' . number_format($ema, 2) . PHP_EOL
+                    . 'روند: ' . $emaBias . PHP_EOL;
             }
 
             SendNotificationJob::dispatch(
-                "🈁🈁🈁" . PHP_EOL . 'Detail: ' . PHP_EOL
+                "🈁🈁🈁" . PHP_EOL
                 . $this->symbol . PHP_EOL
-                . 'Price: ' . $formattedPrice . PHP_EOL
-                . 'RSI: ' . $rsi . PHP_EOL
+                . 'قیمت: ' . $formattedPrice . PHP_EOL
+                . 'RSI: ' . round($rsi, 2) . PHP_EOL
                 . $emaInfo
-                . 'Minimum: ' . $min . PHP_EOL
-                . 'Maximum: ' . $max . PHP_EOL
+                . 'حداقل: ' . number_format((float)$min, 2, '.', '') . PHP_EOL
+                . 'حداکثر: ' . number_format((float)$max, 2, '.', '') . PHP_EOL
             );
         }
 
