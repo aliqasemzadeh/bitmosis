@@ -128,8 +128,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 0, '.', '') : '';
             $emaSignal = $ema !== null ? PHP_EOL . "روند: " . $emaBias : '';
 
-            SendNotificationJob::dispatch("🟢🟢🟢" . PHP_EOL .
-                'هشدار: ' . $this->symbol . PHP_EOL .
+            SendNotificationJob::dispatch('هشدار: ' . $this->symbol . PHP_EOL .
                 'حداقل قیمت' . PHP_EOL .
                 "قیمت: " . $formattedPrice . PHP_EOL .
                 "RSI: " . $formattedRsi .
@@ -139,8 +138,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
             // Original buy signal with RSI condition
             if ($rsi > 70) {
-                SendNotificationJob::dispatch("🟢🟢🟢" . PHP_EOL .
-                    'هشدار: ' . $this->symbol . PHP_EOL .
+                SendNotificationJob::dispatch('هشدار: ' . $this->symbol . PHP_EOL .
                     'خرید' . PHP_EOL .
                     "قیمت: " . $formattedPrice . PHP_EOL .
                     "RSI: " . $formattedRsi .
@@ -155,8 +153,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 0, '.', '') : '';
             $emaSignal = $ema !== null ? PHP_EOL . "روند: " . $emaBias : '';
 
-            SendNotificationJob::dispatch("🔴🔴🔴" . PHP_EOL .
-                'هشدار: ' . $this->symbol . PHP_EOL .
+            SendNotificationJob::dispatch('هشدار: ' . $this->symbol . PHP_EOL .
                 'حداکثر قیمت' . PHP_EOL .
                 "قیمت: " . $formattedPrice . PHP_EOL .
                 "RSI: " . $formattedRsi .
@@ -166,8 +163,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
             // Original sale signal with RSI condition
             if ($rsi < 30) {
-                SendNotificationJob::dispatch("🔴🔴🔴" . PHP_EOL .
-                    'هشدار: ' . $this->symbol . PHP_EOL .
+                SendNotificationJob::dispatch('هشدار: ' . $this->symbol . PHP_EOL .
                     'فروش' . PHP_EOL .
                     "قیمت: " . $formattedPrice . PHP_EOL .
                     "RSI: " . $formattedRsi .
@@ -185,8 +181,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             }
 
             SendNotificationJob::dispatch(
-                "🈁🈁🈁" . PHP_EOL
-                . $this->symbol . PHP_EOL
+                $this->symbol . PHP_EOL
                 . 'قیمت: ' . $formattedPrice . PHP_EOL
                 . 'RSI: ' . $formattedRsi . PHP_EOL
                 . $emaInfo

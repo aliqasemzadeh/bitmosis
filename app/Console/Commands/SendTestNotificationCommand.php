@@ -159,16 +159,14 @@ class SendTestNotificationCommand extends Command
         $emaSignal = $ema !== null ? PHP_EOL . "روند: " . $emaBias : '';
 
         if ($type === 'min') {
-            $fullMessage = "🟢🟢🟢" . PHP_EOL .
-                'هشدار: ' . $symbol . PHP_EOL .
+            $fullMessage = 'هشدار: ' . $symbol . PHP_EOL .
                 'حداقل قیمت' . PHP_EOL .
                 "قیمت: " . $formattedPrice . PHP_EOL .
                 "RSI: " . $formattedRsi .
                 $emaMessage .
                 $emaSignal;
         } else {
-            $fullMessage = "🔴🔴🔴" . PHP_EOL .
-                'هشدار: ' . $symbol . PHP_EOL .
+            $fullMessage = 'هشدار: ' . $symbol . PHP_EOL .
                 'حداکثر قیمت' . PHP_EOL .
                 "قیمت: " . $formattedPrice . PHP_EOL .
                 "RSI: " . $formattedRsi .
