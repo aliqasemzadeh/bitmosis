@@ -27,6 +27,10 @@ class SendTelegramMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
+        if (!in_array('telegram', config('bitmosis.alerts', []))) {
+            return;
+        }
+
         $url = "https://api.telegram.org/bot".config('bitmosis.telegram_bot_token')."/sendMessage?chat_id=".$this->user;
         try{
             $response = Http::accept('application/json')->withoutVerifying()->post($url, ['chat_id' => $this->user, 'text' => $this->message]);

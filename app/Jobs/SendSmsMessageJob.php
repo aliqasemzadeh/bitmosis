@@ -27,6 +27,10 @@ class SendSmsMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
+        if (!in_array('sms', config('bitmosis.alerts', []))) {
+            return;
+        }
+
         // Normalize and send SMS via Sabapnovin
         [$originalMobile, $normalizedMobile] = $this->normalizeIranMobile($this->mobile);
 
