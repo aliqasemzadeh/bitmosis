@@ -16,8 +16,8 @@ class SendSmsMessageJob implements ShouldQueue
      * Create a new job instance.
      */
     public function __construct(
-        public string $mobile,
-        public string $text
+        public string $text,
+        public string $mobile
     )
     {
     }
@@ -27,10 +27,6 @@ class SendSmsMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
-        if (!in_array('sms', config('bitmosis.alerts', []))) {
-            return;
-        }
-
         // Normalize and send SMS via Sabapnovin
         [$originalMobile, $normalizedMobile] = $this->normalizeIranMobile($this->mobile);
 
@@ -78,11 +74,11 @@ class SendSmsMessageJob implements ShouldQueue
     {
         try {
             $request = Http::withoutVerifying()->withOptions(["verify"=>false])->get(
-                sprintf('https://api.sabanovin.com/v1/%s/sms/send.json', (string) Config::get('sms.api-key')),
+                sprintf('https://api.sabanovin.com/v1/%s/sms/send.json', (string) config('sms.token')),
                 [
-                    'gateway' => Config::get('sms.gateway'),
+                    'gateway' => config('sms.name'),
                     'to' => $normalizedTo,
-                    'text' => $text.PHP_EOL."لغو 11",
+                    'text' => $text.PHP_EOL."لغو11",
                 ]
             )->json();
 

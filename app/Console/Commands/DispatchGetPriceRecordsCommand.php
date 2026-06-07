@@ -28,7 +28,7 @@ class DispatchGetPriceRecordsCommand extends Command
     {
         $symbols = Symbol::all();
         foreach ($symbols as $symbol) {
-            dispatch(new \App\Jobs\GetPriceRecordJob($symbol->symbol));
+            \App\Jobs\GetPriceRecordJob::dispatch($symbol->symbol);
         }
     }
 }

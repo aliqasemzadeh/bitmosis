@@ -2,8 +2,7 @@
 
 namespace App\Jobs;
 
-use App\Jobs\Notification\SendSmsMessageJob;
-use App\Jobs\Notification\SendTelegramMessageJob;
+use App\Jobs\SendNotificationJob;
 use App\Models\Record;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -132,36 +131,25 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 $emaSignal = PHP_EOL . "200-EMA Bias: " . $emaBias;
             }
 
-            SendTelegramMessageJob::dispatch("🟢🟢🟢" . PHP_EOL .
+            SendNotificationJob::dispatch("🟢🟢🟢" . PHP_EOL .
                 'Alert: ' . $this->symbol . PHP_EOL .
                 'Minimum Price Reached.' . PHP_EOL .
                 "Price: " . $formattedPrice . PHP_EOL .
                 "RSI: " . $rsi .
                 $emaMessage .
-                $emaSignal, 7689284719);
+                $emaSignal);
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Minimum Price Reached' . PHP_EOL . "Price: " . $record->price);
 
             // Original buy signal with RSI condition
             if ($rsi > 70) {
-                SendTelegramMessageJob::dispatch("🟢🟢🟢" . PHP_EOL .
+                SendNotificationJob::dispatch("🟢🟢🟢" . PHP_EOL .
                     'Alert: ' . $this->symbol . PHP_EOL .
                     'Buy.' . PHP_EOL .
                     "Price: " . $formattedPrice . PHP_EOL .
                     "RSI: " . $rsi .
                     $emaMessage .
-                    $emaSignal, 7689284719);
+                    $emaSignal);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Buy' . PHP_EOL . "Price: " . $record->price);
-
-                // Send SMS to configured phones
-                $smsText = "🟢🟢🟢" . PHP_EOL .
-                    "سیگنال خرید" . PHP_EOL .
-                    "نماد: " . $this->symbol . PHP_EOL .
-                    "قیمت: " . $formattedPrice . PHP_EOL .
-                    "RSI: " . round($rsi, 2);
-
-                foreach (config('sms.phones', []) as $phone) {
-                    SendSmsMessageJob::dispatch($phone, $smsText);
-                }
             }
         }
 
@@ -173,36 +161,25 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 $emaSignal = PHP_EOL . "200-EMA Bias: " . $emaBias;
             }
 
-            SendTelegramMessageJob::dispatch("🔴🔴🔴" . PHP_EOL .
+            SendNotificationJob::dispatch("🔴🔴🔴" . PHP_EOL .
                 'Alert: ' . $this->symbol . PHP_EOL .
                 'Maximum Price Reached.' . PHP_EOL .
                 "Price: " . $formattedPrice . PHP_EOL .
                 "RSI: " . $rsi .
                 $emaMessage .
-                $emaSignal, 7689284719);
+                $emaSignal);
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Maximum Price Reached' . PHP_EOL . "Price: " . $record->price);
 
             // Original sale signal with RSI condition
             if ($rsi < 30) {
-                SendTelegramMessageJob::dispatch("🔴🔴🔴" . PHP_EOL .
+                SendNotificationJob::dispatch("🔴🔴🔴" . PHP_EOL .
                     'Alert: ' . $this->symbol . PHP_EOL .
                     'Sale.' . PHP_EOL .
                     "Price: " . $formattedPrice . PHP_EOL .
                     "RSI: " . $rsi .
                     $emaMessage .
-                    $emaSignal, 7689284719);
+                    $emaSignal);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
-
-                // Send SMS to configured phones
-                $smsText = "🔴🔴🔴" . PHP_EOL .
-                    "سیگنال فروش" . PHP_EOL .
-                    "نماد: " . $this->symbol . PHP_EOL .
-                    "قیمت: " . $formattedPrice . PHP_EOL .
-                    "RSI: " . round($rsi, 2);
-
-                foreach (config('sms.phones', []) as $phone) {
-                    SendSmsMessageJob::dispatch($phone, $smsText);
-                }
             }
         }
 
@@ -213,7 +190,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                     . '200-EMA Bias: ' . $emaBias . PHP_EOL;
             }
 
-            SendTelegramMessageJob::dispatch(
+            SendNotificationJob::dispatch(
                 "🈁🈁🈁" . PHP_EOL . 'Detail: ' . PHP_EOL
                 . $this->symbol . PHP_EOL
                 . 'Price: ' . $formattedPrice . PHP_EOL
@@ -221,8 +198,6 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 . $emaInfo
                 . 'Minimum: ' . $min . PHP_EOL
                 . 'Maximum: ' . $max . PHP_EOL
-                ,
-                7689284719
             );
         }
 

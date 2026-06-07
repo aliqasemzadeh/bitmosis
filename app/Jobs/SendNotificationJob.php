@@ -2,6 +2,9 @@
 
 namespace App\Jobs;
 
+use App\Jobs\Notification\SendBaleMessageJob;
+use App\Jobs\Notification\SendSmsMessageJob;
+use App\Jobs\Notification\SendTelegramMessageJob;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
@@ -12,7 +15,7 @@ class SendNotificationJob implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct()
+    public function __construct(public string $message)
     {
         //
     }
@@ -22,6 +25,27 @@ class SendNotificationJob implements ShouldQueue
      */
     public function handle(): void
     {
-        //
+        $alerts = config('bitmosis.alerts', []);
+
+        if (in_array('sms', $alerts)) {
+            $phones = config('sms.ids', []);
+            foreach ($phones as $phone) {
+                SendSmsMessageJob::dispatch($this->message, $phone);
+            }
+        }
+
+        if (in_array('telegram', $alerts)) {
+            $ids = config('telegram.ids', []);
+            foreach ($ids as $id) {
+                SendTelegramMessageJob::dispatch($this->message, $id);
+            }
+        }
+
+        if (in_array('bale', $alerts)) {
+            $ids = config('bale.ids', []);
+            foreach ($ids as $id) {
+                SendBaleMessageJob::dispatch($this->message, $id);
+            }
+        }
     }
 }

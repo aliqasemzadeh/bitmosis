@@ -5,23 +5,19 @@ namespace App\Jobs\Notification;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
-class BaleSendMessageJob implements ShouldQueue
+class SendBaleMessageJob implements ShouldQueue
 {
     use Queueable;
 
     /**
-     * The message to send.
-     *
-     * @var string
-     */
-    protected $message;
-
-    /**
      * Create a new job instance.
      */
-    public function __construct(string $message)
+    public function __construct(
+        public string $message,
+        public string $user
+    )
     {
-        $this->message = $message;
+        //
     }
 
     /**
@@ -29,8 +25,8 @@ class BaleSendMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $token = config('bale.bot_token');
-        $chatId = config('bale.bot_group_chat_id');
+        $token = config('bale.token');
+        $chatId = $this->user;
 
         if (!$token || !$chatId) {
             return;
@@ -38,7 +34,7 @@ class BaleSendMessageJob implements ShouldQueue
 
         try {
 
-            \Illuminate\Support\Facades\Http::withoutVerifying()->withOptions(["verify"=>false])->post("http://tapi.bale.ai/bot{$token}/sendMessage", [
+            \Illuminate\Support\Facades\Http::withoutVerifying()->withOptions(["verify"=>false])->post("https://tapi.bale.ai/bot{$token}/sendMessage", [
                 'chat_id' => $chatId,
                 'text' => $this->message,
             ]);

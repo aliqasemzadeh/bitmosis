@@ -41,7 +41,7 @@ class GetPriceRecordJob implements ShouldQueue
         }
 
         if($symbol->status == 'active') {
-            dispatch(new CheckRecordsSendAlertJob($this->symbol));
+            CheckRecordsSendAlertJob::dispatch($this->symbol);
         }
 
     }

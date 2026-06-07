@@ -13,26 +13,31 @@ class CheckRecordsSendAlertCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'app:check-records-send-alert-command';
+    protected $signature = 'app:check {symbol?}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Check records and send alerts for all symbols';
+    protected $description = 'Check records and send alerts for symbols';
 
     /**
      * Execute the console command.
      */
     public function handle()
     {
-        $symbols = Symbol::all();
+        $symbolName = $this->argument('symbol');
 
-        foreach ($symbols as $symbol) {
-            CheckRecordsSendAlertJob::dispatch($symbol->symbol);
+        if ($symbolName) {
+            CheckRecordsSendAlertJob::dispatch($symbolName);
+            $this->info("CheckRecordsSendAlertJob dispatched for symbol: {$symbolName}");
+        } else {
+            $symbols = Symbol::all();
+            foreach ($symbols as $symbol) {
+                CheckRecordsSendAlertJob::dispatch($symbol->symbol);
+            }
+            $this->info('CheckRecordsSendAlertJob dispatched for all symbols.');
         }
-
-        $this->info('CheckRecordsSendAlertJob dispatched for all symbols.');
     }
 }
