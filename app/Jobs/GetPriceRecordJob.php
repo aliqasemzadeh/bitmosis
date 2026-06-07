@@ -29,7 +29,7 @@ class GetPriceRecordJob implements ShouldQueue
         $symbol = Symbol::where('symbol', $this->symbol)->first();
         try {
 
-            $data = Http::get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->withoutVerifying()->json();
+            $data = Http::withoutVerifying()->get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->json();
 
             $record = new Record();
             $record->symbol = $this->symbol;

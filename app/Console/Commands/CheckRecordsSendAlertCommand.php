@@ -1,0 +1,38 @@
+<?php
+
+namespace App\Console\Commands;
+
+use App\Jobs\CheckRecordsSendAlertJob;
+use App\Models\Symbol;
+use Illuminate\Console\Command;
+
+class CheckRecordsSendAlertCommand extends Command
+{
+    /**
+     * The name and signature of the console command.
+     *
+     * @var string
+     */
+    protected $signature = 'app:check-records-send-alert-command';
+
+    /**
+     * The console command description.
+     *
+     * @var string
+     */
+    protected $description = 'Check records and send alerts for all symbols';
+
+    /**
+     * Execute the console command.
+     */
+    public function handle()
+    {
+        $symbols = Symbol::all();
+
+        foreach ($symbols as $symbol) {
+            CheckRecordsSendAlertJob::dispatch($symbol->symbol);
+        }
+
+        $this->info('CheckRecordsSendAlertJob dispatched for all symbols.');
+    }
+}
