@@ -41,8 +41,6 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
         // Format values: remove all decimals
         $formattedPrice = number_format((float)$record->price, 0, '.', '');
-        $formattedMin = number_format((float)$min, 0, '.', '');
-        $formattedMax = number_format((float)$max, 0, '.', '');
 
         if (bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.0000001)) {
             SendNotificationJob::dispatch(__('bitmosis.alert') . ': ' . $this->symbol . PHP_EOL .
@@ -58,15 +56,6 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 __('bitmosis.price') . ": " . $formattedPrice . PHP_EOL .
                 __('bitmosis.buy'));
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Maximum Price Reached' . PHP_EOL . "Price: " . $record->price);
-        }
-
-        if (date('i') == 5) {
-            SendNotificationJob::dispatch(
-                $this->symbol . PHP_EOL
-                . __('bitmosis.price') . ': ' . $formattedPrice . PHP_EOL
-                . __('bitmosis.min') . ': ' . $formattedMin . PHP_EOL
-                . __('bitmosis.max') . ': ' . $formattedMax . PHP_EOL
-            );
         }
     }
 }
