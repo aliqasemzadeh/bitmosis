@@ -118,21 +118,21 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             }
         }
 
-        // Format price: remove decimals if symbol is BTC
-        $formattedPrice = $record->price;
-        if (str_contains(strtoupper($this->symbol), 'BTC')) {
-            $formattedPrice = number_format((float)$record->price, 0, '.', '');
-        }
+        // Format values: remove all decimals
+        $formattedPrice = number_format((float)$record->price, 0, '.', '');
+        $formattedRsi = number_format((float)$rsi, 0, '.', '');
+        $formattedMin = number_format((float)$min, 0, '.', '');
+        $formattedMax = number_format((float)$max, 0, '.', '');
 
         if (bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.0000001)) {
-            $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 2) : '';
+            $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 0, '.', '') : '';
             $emaSignal = $ema !== null ? PHP_EOL . "روند: " . $emaBias : '';
 
             SendNotificationJob::dispatch("🟢🟢🟢" . PHP_EOL .
                 'هشدار: ' . $this->symbol . PHP_EOL .
                 'حداقل قیمت' . PHP_EOL .
                 "قیمت: " . $formattedPrice . PHP_EOL .
-                "RSI: " . round($rsi, 2) .
+                "RSI: " . $formattedRsi .
                 $emaMessage .
                 $emaSignal);
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Minimum Price Reached' . PHP_EOL . "Price: " . $record->price);
@@ -143,7 +143,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                     'هشدار: ' . $this->symbol . PHP_EOL .
                     'خرید' . PHP_EOL .
                     "قیمت: " . $formattedPrice . PHP_EOL .
-                    "RSI: " . round($rsi, 2) .
+                    "RSI: " . $formattedRsi .
                     $emaMessage .
                     $emaSignal);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Buy' . PHP_EOL . "Price: " . $record->price);
@@ -152,14 +152,14 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
 
         if (bccomp($record->price, $max) == 1 || abs($record->price - $max) < ($record->price * 0.0000001)) {
-            $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 2) : '';
+            $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 0, '.', '') : '';
             $emaSignal = $ema !== null ? PHP_EOL . "روند: " . $emaBias : '';
 
             SendNotificationJob::dispatch("🔴🔴🔴" . PHP_EOL .
                 'هشدار: ' . $this->symbol . PHP_EOL .
                 'حداکثر قیمت' . PHP_EOL .
                 "قیمت: " . $formattedPrice . PHP_EOL .
-                "RSI: " . round($rsi, 2) .
+                "RSI: " . $formattedRsi .
                 $emaMessage .
                 $emaSignal);
             Log::info("Alert: " . $this->symbol . PHP_EOL . 'Maximum Price Reached' . PHP_EOL . "Price: " . $record->price);
@@ -170,7 +170,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                     'هشدار: ' . $this->symbol . PHP_EOL .
                     'فروش' . PHP_EOL .
                     "قیمت: " . $formattedPrice . PHP_EOL .
-                    "RSI: " . round($rsi, 2) .
+                    "RSI: " . $formattedRsi .
                     $emaMessage .
                     $emaSignal);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
@@ -180,7 +180,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         if (date('i') == 5) {
             $emaInfo = '';
             if ($ema !== null) {
-                $emaInfo = 'EMA: ' . number_format($ema, 2) . PHP_EOL
+                $emaInfo = 'EMA: ' . number_format($ema, 0, '.', '') . PHP_EOL
                     . 'روند: ' . $emaBias . PHP_EOL;
             }
 
@@ -188,10 +188,10 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 "🈁🈁🈁" . PHP_EOL
                 . $this->symbol . PHP_EOL
                 . 'قیمت: ' . $formattedPrice . PHP_EOL
-                . 'RSI: ' . round($rsi, 2) . PHP_EOL
+                . 'RSI: ' . $formattedRsi . PHP_EOL
                 . $emaInfo
-                . 'حداقل: ' . number_format((float)$min, 2, '.', '') . PHP_EOL
-                . 'حداکثر: ' . number_format((float)$max, 2, '.', '') . PHP_EOL
+                . 'حداقل: ' . $formattedMin . PHP_EOL
+                . 'حداکثر: ' . $formattedMax . PHP_EOL
             );
         }
 

@@ -35,9 +35,11 @@ class SendTestNotificationCommand extends Command
 
             if ($type === 'max') {
                 $maxPrice = \App\Models\Record::where('symbol', $symbol)->max('price');
+                $maxPrice = number_format((float)$maxPrice, 0, '.', '');
                 $message = "حداکثر قیمت برای {$symbol}: {$maxPrice}";
             } elseif ($type === 'min') {
                 $minPrice = \App\Models\Record::where('symbol', $symbol)->min('price');
+                $minPrice = number_format((float)$minPrice, 0, '.', '');
                 $message = "حداقل قیمت برای {$symbol}: {$minPrice}";
             }
         } elseif (trim(strtoupper($message)) === 'BTC') {
@@ -45,6 +47,11 @@ class SendTestNotificationCommand extends Command
             $maxPrice = \App\Models\Record::where('symbol', $symbol)->max('price');
             $minPrice = \App\Models\Record::where('symbol', $symbol)->min('price');
             $lastPrice = \App\Models\Record::where('symbol', $symbol)->latest()->value('price');
+
+            $maxPrice = number_format((float)$maxPrice, 0, '.', '');
+            $minPrice = number_format((float)$minPrice, 0, '.', '');
+            $lastPrice = number_format((float)$lastPrice, 0, '.', '');
+
             $message = "قیمت BTC: {$lastPrice}\nحداکثر: {$maxPrice}\nحداقل: {$minPrice}";
         }
 
