@@ -45,11 +45,11 @@ class SendTestNotificationCommand extends Command
             if ($type === 'max') {
                 $maxPrice = \App\Models\Record::where('symbol', $symbol)->max('price');
                 $maxPrice = number_format((float)$maxPrice, 0, '.', '');
-                $message = "حداکثر قیمت برای {$symbol}: {$maxPrice}";
+                $message = __('bitmosis.max_price') . " {$symbol}: {$maxPrice}";
             } elseif ($type === 'min') {
                 $minPrice = \App\Models\Record::where('symbol', $symbol)->min('price');
                 $minPrice = number_format((float)$minPrice, 0, '.', '');
-                $message = "حداقل قیمت برای {$symbol}: {$minPrice}";
+                $message = __('bitmosis.min_price') . " {$symbol}: {$minPrice}";
             }
         } elseif (trim(strtoupper($message)) === 'BTC') {
             $symbol = 'BTC';
@@ -61,7 +61,7 @@ class SendTestNotificationCommand extends Command
             $minPrice = number_format((float)$minPrice, 0, '.', '');
             $lastPrice = number_format((float)$lastPrice, 0, '.', '');
 
-            $message = "قیمت BTC: {$lastPrice}\nحداکثر: {$maxPrice}\nحداقل: {$minPrice}";
+            $message = __('bitmosis.price') . " {$symbol}: {$lastPrice}\n" . __('bitmosis.max') . ": {$maxPrice}\n" . __('bitmosis.min') . ": {$minPrice}";
         }
 
         $this->info("Dispatching test notification: {$message}");
@@ -82,96 +82,29 @@ class SendTestNotificationCommand extends Command
             return;
         }
 
-        // EMA & RSI Logic similar to CheckRecordsSendAlertJob
-        $emaPeriod = config('bitmosis.ema_period');
-        $maxRecords = max(config('bitmosis.range_checker') + 1, $emaPeriod);
+        $maxRecords = config('bitmosis.range_checker');
 
         $records = \App\Models\Record::where('symbol', $symbol)
             ->latest()
             ->take($maxRecords)
-            ->get()
-            ->reverse();
+            ->get();
 
-        // Calculate RSI
-        $changes = [];
-        for ($i = 1; $i < $records->count(); $i++) {
-            $changes[] = $records[$i]->price - $records[$i - 1]->price;
-        }
-        $gains = [];
-        $losses = [];
-        foreach ($changes as $change) {
-            if ($change >= 0) {
-                $gains[] = $change;
-                $losses[] = 0;
-            } else {
-                $gains[] = 0;
-                $losses[] = abs($change);
-            }
-        }
-        $avgGain = array_sum(array_slice($gains, -config('bitmosis.range_checker'))) / config('bitmosis.range_checker');
-        $avgLoss = array_sum(array_slice($losses, -config('bitmosis.range_checker'))) / config('bitmosis.range_checker');
-        if ($avgLoss == 0) {
-            $rsi = 100;
-        } else {
-            $rs = $avgGain / $avgLoss;
-            $rsi = 100 - (100 / (1 + $rs));
-        }
+        $max = $records->max('price');
+        $min = $records->min('price');
 
-        // Calculate EMA
-        $ema = null;
-        $emaBias = null;
-        if ($records->count() >= $emaPeriod) {
-            $sma = 0;
-            for ($i = 0; $i < $emaPeriod; $i++) {
-                $sma += $records[$i]->price;
-            }
-            $sma /= $emaPeriod;
-            $multiplier = 2 / ($emaPeriod + 1);
-            $ema = $sma;
-            for ($i = $emaPeriod; $i < $records->count(); $i++) {
-                $ema = ($records[$i]->price - $ema) * $multiplier + $ema;
-            }
-            if ($record->price > $ema) {
-                $priceDifference = ($record->price - $ema) / $ema * 100;
-                if ($priceDifference > 5) {
-                    $emaBias = "بسیار صعودی";
-                } elseif ($priceDifference > 2) {
-                    $emaBias = "صعودی";
-                } else {
-                    $emaBias = "کمی صعودی";
-                }
-            } else {
-                $priceDifference = ($ema - $record->price) / $ema * 100;
-                if ($priceDifference > 5) {
-                    $emaBias = "بسیار نزولی";
-                } elseif ($priceDifference > 2) {
-                    $emaBias = "نزولی";
-                } else {
-                    $emaBias = "کمی نزولی";
-                }
-            }
-        }
-
-        // Formatting (Exact match with CheckRecordsSendAlertJob)
+        // Formatting
         $formattedPrice = number_format((float)$record->price, 0, '.', '');
-        $formattedRsi = number_format((float)$rsi, 0, '.', '');
-        $emaMessage = $ema !== null ? PHP_EOL . "EMA: " . number_format($ema, 0, '.', '') : '';
-        $emaSignal = $ema !== null ? PHP_EOL . "روند: " . $emaBias : '';
 
         if ($type === 'min') {
-            $fullMessage = 'هشدار: ' . $symbol . PHP_EOL .
-                'حداقل قیمت' . PHP_EOL .
-                "قیمت: " . $formattedPrice . PHP_EOL .
-                "RSI: " . $formattedRsi .
-                $emaMessage .
-                $emaSignal;
+            $fullMessage = __('bitmosis.alert') . ': ' . $symbol . PHP_EOL .
+                __('bitmosis.min_price') . PHP_EOL .
+                __('bitmosis.price') . ": " . $formattedPrice . PHP_EOL .
+                __('bitmosis.buy');
         } else {
-            $fullMessage = 'هشدار: ' . $symbol . PHP_EOL .
-                'حداکثر قیمت' . PHP_EOL .
-                "قیمت: " . $formattedPrice . PHP_EOL .
-                "RSI: " . $formattedRsi .
-                $emaMessage .
-                $emaSignal;
+            $fullMessage = __('bitmosis.alert') . ': ' . $symbol . PHP_EOL .
+                __('bitmosis.max_price') . PHP_EOL .
+                __('bitmosis.price') . ": " . $formattedPrice . PHP_EOL .
+                __('bitmosis.buy');
         }
 
         $this->info("Dispatching advanced test notification for {$symbol} ({$type})");
