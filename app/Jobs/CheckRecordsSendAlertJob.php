@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Jobs\SendTelegramMessageJob;
+use App\Jobs\SendSmsMessageJob;
 use App\Models\Record;
 use App\Models\Symbol;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -118,6 +120,12 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             }
         }
 
+        // Format price: remove decimals if symbol is BTC
+        $formattedPrice = $record->price;
+        if (str_contains(strtoupper($this->symbol), 'BTC')) {
+            $formattedPrice = number_format((float)$record->price, 0, '.', '');
+        }
+
         if (bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.0000001)) {
             $emaMessage = $ema !== null ? PHP_EOL . "200-EMA: " . number_format($ema, 8) : '';
             $emaSignal = '';
@@ -128,7 +136,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             SendTelegramMessageJob::dispatch("🟢🟢🟢" . PHP_EOL .
                 'Alert: ' . $this->symbol . PHP_EOL .
                 'Minimum Price Reached.' . PHP_EOL .
-                "Price: " . $record->price . PHP_EOL .
+                "Price: " . $formattedPrice . PHP_EOL .
                 "RSI: " . $rsi .
                 $emaMessage .
                 $emaSignal, 7689284719);
@@ -139,11 +147,22 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 SendTelegramMessageJob::dispatch("🟢🟢🟢" . PHP_EOL .
                     'Alert: ' . $this->symbol . PHP_EOL .
                     'Buy.' . PHP_EOL .
-                    "Price: " . $record->price . PHP_EOL .
+                    "Price: " . $formattedPrice . PHP_EOL .
                     "RSI: " . $rsi .
                     $emaMessage .
                     $emaSignal, 7689284719);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Buy' . PHP_EOL . "Price: " . $record->price);
+
+                // Send SMS to configured phones
+                $smsText = "🟢🟢🟢" . PHP_EOL .
+                    "سیگنال خرید" . PHP_EOL .
+                    "نماد: " . $this->symbol . PHP_EOL .
+                    "قیمت: " . $formattedPrice . PHP_EOL .
+                    "RSI: " . round($rsi, 2);
+
+                foreach (config('sms.phones', []) as $phone) {
+                    SendSmsMessageJob::dispatch($phone, $smsText);
+                }
             }
         }
 
@@ -158,7 +177,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             SendTelegramMessageJob::dispatch("🔴🔴🔴" . PHP_EOL .
                 'Alert: ' . $this->symbol . PHP_EOL .
                 'Maximum Price Reached.' . PHP_EOL .
-                "Price: " . $record->price . PHP_EOL .
+                "Price: " . $formattedPrice . PHP_EOL .
                 "RSI: " . $rsi .
                 $emaMessage .
                 $emaSignal, 7689284719);
@@ -169,11 +188,22 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 SendTelegramMessageJob::dispatch("🔴🔴🔴" . PHP_EOL .
                     'Alert: ' . $this->symbol . PHP_EOL .
                     'Sale.' . PHP_EOL .
-                    "Price: " . $record->price . PHP_EOL .
+                    "Price: " . $formattedPrice . PHP_EOL .
                     "RSI: " . $rsi .
                     $emaMessage .
                     $emaSignal, 7689284719);
                 Log::info("Alert: " . $this->symbol . PHP_EOL . 'Sale' . PHP_EOL . "Price: " . $record->price);
+
+                // Send SMS to configured phones
+                $smsText = "🔴🔴🔴" . PHP_EOL .
+                    "سیگنال فروش" . PHP_EOL .
+                    "نماد: " . $this->symbol . PHP_EOL .
+                    "قیمت: " . $formattedPrice . PHP_EOL .
+                    "RSI: " . round($rsi, 2);
+
+                foreach (config('sms.phones', []) as $phone) {
+                    SendSmsMessageJob::dispatch($phone, $smsText);
+                }
             }
         }
 
@@ -187,7 +217,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             SendTelegramMessageJob::dispatch(
                 "🈁🈁🈁" . PHP_EOL . 'Detail: ' . PHP_EOL
                 . $this->symbol . PHP_EOL
-                . 'Price: ' . $record->price . PHP_EOL
+                . 'Price: ' . $formattedPrice . PHP_EOL
                 . 'RSI: ' . $rsi . PHP_EOL
                 . $emaInfo
                 . 'Minimum: ' . $min . PHP_EOL
