@@ -33,8 +33,13 @@ class SendBaleMessageJob implements ShouldQueue
         }
 
         try {
+            $options = ["verify" => false];
 
-            \Illuminate\Support\Facades\Http::withoutVerifying()->withOptions(["verify"=>false])->post("https://tapi.bale.ai/bot{$token}/sendMessage", [
+            if (config('bale.proxy.enabled')) {
+                $options['proxy'] = config('bale.proxy.url');
+            }
+
+            \Illuminate\Support\Facades\Http::withoutVerifying()->withOptions($options)->post("https://tapi.bale.ai/bot{$token}/sendMessage", [
                 'chat_id' => $chatId,
                 'text' => $this->message,
             ]);

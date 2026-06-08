@@ -28,8 +28,15 @@ class GetPriceRecordJob implements ShouldQueue
     {
         $symbol = Symbol::where('symbol', $this->symbol)->first();
         try {
+            $pendingRequest = Http::withoutVerifying();
 
-            $data = Http::withoutVerifying()->get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->json();
+            if (config('bitmosis.price_proxy.enabled')) {
+                $pendingRequest->withOptions([
+                    'proxy' => config('bitmosis.price_proxy.url'),
+                ]);
+            }
+
+            $data = $pendingRequest->get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->json();
 
             $record = new Record();
             $record->symbol = $this->symbol;

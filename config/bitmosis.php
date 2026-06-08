@@ -6,4 +6,12 @@ return [
     'alerts' => [
         'sms', 'telegram', 'bale'
     ],
+    'proxy' => [
+        'url' => env('HTTP_PROXY_URL'),
+        'enabled' => env('HTTP_PROXY_ENABLED', false),
+    ],
+    'price_proxy' => [
+        'url' => env('PRICE_PROXY_URL'),
+        'enabled' => env('PRICE_PROXY_ENABLED', false),
+    ],
 ];

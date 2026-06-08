@@ -73,7 +73,13 @@ class SendSmsMessageJob implements ShouldQueue
     private function sendViaSabapnovin(string $normalizedTo, string $text, string $originalTo): void
     {
         try {
-            $request = Http::withoutVerifying()->withOptions(["verify"=>false])->get(
+            $options = ["verify" => false];
+
+            if (config('sms.proxy.enabled')) {
+                $options['proxy'] = config('sms.proxy.url');
+            }
+
+            $request = Http::withoutVerifying()->withOptions($options)->get(
                 sprintf('https://api.sabanovin.com/v1/%s/sms/send.json', (string) config('sms.token')),
                 [
                     'gateway' => config('sms.name'),
