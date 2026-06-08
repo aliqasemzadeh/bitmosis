@@ -9,4 +9,6 @@ return [
     'trend' => 'روند',
     'min' => 'حداقل',
     'max' => 'حداکثر',
+    'strong_rise' => 'صعود شدید',
+    'strong_fall' => 'نزول شدید',
 ];

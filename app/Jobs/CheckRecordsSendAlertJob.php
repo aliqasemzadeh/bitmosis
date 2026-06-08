@@ -29,6 +29,10 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
         $record = Record::where('symbol', $this->symbol)->latest()->first();
 
+        if (!$record) {
+            return;
+        }
+
         $maxRecords = config('bitmosis.range_checker');
 
         $records = Record::where('symbol', $this->symbol)
@@ -36,48 +40,71 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             ->take($maxRecords)
             ->get();
 
+        if ($records->isEmpty()) {
+            return;
+        }
+
         $max = $records->max('price');
         $min = $records->min('price');
 
-        // Trend detection for the last 15 minutes
+        $isMax = (bccomp($record->price, $max) == 0);
+        $isMin = (bccomp($record->price, $min) == 0);
+
+        // Trend detection for the last 15 records
         $recentRecords = $records->take(15);
-        $isDescending = false;
-        $isAscending = false;
+        $isStrongFall = false;
+        $isStrongRise = false;
 
         if ($recentRecords->count() >= 15) {
-            $latestPrice = $recentRecords->first()->price;
-            $oldestPrice = $recentRecords->last()->price;
-            $recentMax = $recentRecords->max('price');
-            $recentMin = $recentRecords->min('price');
+            $isStrongRise = true;
+            $isStrongFall = true;
 
-            // Descending: current is min of last 15m and lower than 15m ago
-            if (bccomp($latestPrice, $recentMin) <= 0 && bccomp($latestPrice, $oldestPrice) == -1) {
-                $isDescending = true;
-            }
+            for ($i = 0; $i < $recentRecords->count() - 1; $i++) {
+                $current = $recentRecords->get($i)->price;
+                $next = $recentRecords->get($i + 1)->price;
 
-            // Ascending: current is max of last 15m and higher than 15m ago
-            if (bccomp($latestPrice, $recentMax) >= 0 && bccomp($latestPrice, $oldestPrice) == 1) {
-                $isAscending = true;
+                // For ascending (Strong Rise), current (more recent) must be greater than next (older)
+                if (bccomp($current, $next) <= 0) {
+                    $isStrongRise = false;
+                }
+                // For descending (Strong Fall), current (more recent) must be less than next (older)
+                if (bccomp($current, $next) >= 0) {
+                    $isStrongFall = false;
+                }
             }
         }
 
         // Format values: remove all decimals
         $formattedPrice = number_format((float)$record->price, 0, '.', '');
+        $message = __('bitmosis.alert') . ': ' . $this->symbol . PHP_EOL .
+            __('bitmosis.price') . ": " . $formattedPrice;
 
-        if ($isDescending && (bccomp($record->price, $min) == -1 || abs($record->price - $min) < ($record->price * 0.0000001))) {
-            SendNotificationJob::dispatch(__('bitmosis.alert') . ': ' . $this->symbol . PHP_EOL .
-                __('bitmosis.min_price') . PHP_EOL .
-                __('bitmosis.price') . ": " . $formattedPrice . PHP_EOL .
-                __('bitmosis.buy'));
-            Log::info("Alert: " . $this->symbol . PHP_EOL . 'Minimum Price Reached' . PHP_EOL . "Price: " . $record->price);
+        $shouldSend = false;
+
+        if ($isMin) {
+            $message .= PHP_EOL . __('bitmosis.min_price') . PHP_EOL . __('bitmosis.buy');
+            $shouldSend = true;
+            Log::info("Alert: " . $this->symbol . " - Minimum Price Reached - Price: " . $record->price);
         }
 
-        if ($isAscending && (bccomp($record->price, $max) == 1 || abs($record->price - $max) < ($record->price * 0.0000001))) {
-            SendNotificationJob::dispatch(__('bitmosis.alert') . ': ' . $this->symbol . PHP_EOL .
-                __('bitmosis.max_price') . PHP_EOL .
-                __('bitmosis.price') . ": " . $formattedPrice . PHP_EOL .
-                __('bitmosis.sell'));
-            Log::info("Alert: " . $this->symbol . PHP_EOL . 'Maximum Price Reached' . PHP_EOL . "Price: " . $record->price);
+        if ($isMax) {
+            $message .= PHP_EOL . __('bitmosis.max_price') . PHP_EOL . __('bitmosis.sell');
+            $shouldSend = true;
+            Log::info("Alert: " . $this->symbol . " - Maximum Price Reached - Price: " . $record->price);
+        }
+
+        if ($isStrongRise) {
+            $message .= PHP_EOL . __('bitmosis.trend') . ": " . __('bitmosis.strong_rise');
+            $shouldSend = true;
+        }
+
+        if ($isStrongFall) {
+            $message .= PHP_EOL . __('bitmosis.trend') . ": " . __('bitmosis.strong_fall');
+            $shouldSend = true;
+        }
+
+        if ($shouldSend) {
+            SendNotificationJob::dispatch($message);
         }
     }
 }
