@@ -39,10 +39,5 @@ class GetPriceRecordJob implements ShouldQueue
         } catch (\Exception $e) {
             Log::error("GetPriceRecordJob:" . $e->getMessage());
         }
-
-        if($symbol->status == 'active') {
-            CheckRecordsSendAlertJob::dispatch($this->symbol);
-        }
-
     }
 }

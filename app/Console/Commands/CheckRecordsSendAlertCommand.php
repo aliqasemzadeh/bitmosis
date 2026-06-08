@@ -33,11 +33,11 @@ class CheckRecordsSendAlertCommand extends Command
             CheckRecordsSendAlertJob::dispatch($symbolName);
             $this->info("CheckRecordsSendAlertJob dispatched for symbol: {$symbolName}");
         } else {
-            $symbols = Symbol::all();
+            $symbols = \App\Models\Symbol::where('status', 'active')->get();
             foreach ($symbols as $symbol) {
                 CheckRecordsSendAlertJob::dispatch($symbol->symbol);
             }
-            $this->info('CheckRecordsSendAlertJob dispatched for all symbols.');
+            $this->info('CheckRecordsSendAlertJob dispatched for active symbols.');
         }
     }
 }
