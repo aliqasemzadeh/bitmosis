@@ -27,9 +27,13 @@ class SendTelegramMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
-        $url = "https://api.telegram.org/bot".config('telegram.token')."/sendMessage?chat_id=".$this->user;
-        try{
-            $pendingRequest = Http::accept('application/json')->withoutVerifying();
+        $token = config('telegram.token');
+        $url = "https://api.telegram.org/bot{$token}/sendMessage";
+
+        try {
+            $pendingRequest = Http::accept('application/json')
+                ->timeout(30)
+                ->withoutVerifying();
 
             if (config('telegram.proxy.enabled')) {
                 $pendingRequest->withOptions([
@@ -37,12 +41,17 @@ class SendTelegramMessageJob implements ShouldQueue
                 ]);
             }
 
-            $response = $pendingRequest->post($url, ['chat_id' => $this->user, 'text' => $this->message]);
-            if(!$response->successful()) {
-                Log::error("Telegram error:".$response->getBody());
+            $response = $pendingRequest->post($url, [
+                'chat_id' => $this->user,
+                'text' => $this->message,
+                'parse_mode' => 'HTML'
+            ]);
+
+            if (!$response->successful()) {
+                Log::error("Telegram error (" . $response->status() . "): " . $response->body());
             }
         } catch (\Exception $e) {
-            Log::error("SendTelegramMessageJob:".$e->getMessage());
+            Log::error("SendTelegramMessageJob Failed: " . $e->getMessage());
         }
     }
 }
