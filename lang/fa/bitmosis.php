@@ -11,4 +11,5 @@ return [
     'max' => 'حداکثر',
     'strong_rise' => 'صعود شدید',
     'strong_fall' => 'نزول شدید',
+
 ];

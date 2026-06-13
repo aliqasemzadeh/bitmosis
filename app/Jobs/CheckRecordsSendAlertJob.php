@@ -50,6 +50,12 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $isMax = (bccomp($record->price, $max) == 0);
         $isMin = (bccomp($record->price, $min) == 0);
 
+        if ($isMax && $isMin) {
+            // If both are true (e.g., constant price or single record), do nothing or prioritize
+            $isMax = false;
+            $isMin = false;
+        }
+
         // Trend detection for the last 15 records
         $recentRecords = $records->take(15);
         $isStrongFall = false;
@@ -85,9 +91,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $message .= PHP_EOL . __('bitmosis.min_price') . PHP_EOL . __('bitmosis.buy');
             $shouldSend = true;
             Log::info("Alert: " . $this->symbol . " - Minimum Price Reached - Price: " . $record->price);
-        }
-
-        if ($isMax) {
+        } elseif ($isMax) {
             $message .= PHP_EOL . __('bitmosis.max_price') . PHP_EOL . __('bitmosis.sell');
             $shouldSend = true;
             Log::info("Alert: " . $this->symbol . " - Maximum Price Reached - Price: " . $record->price);
@@ -96,9 +100,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         if ($isStrongRise) {
             $message .= PHP_EOL . __('bitmosis.trend') . ": " . __('bitmosis.strong_rise');
             $shouldSend = true;
-        }
-
-        if ($isStrongFall) {
+        } elseif ($isStrongFall) {
             $message .= PHP_EOL . __('bitmosis.trend') . ": " . __('bitmosis.strong_fall');
             $shouldSend = true;
         }
