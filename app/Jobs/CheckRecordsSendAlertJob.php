@@ -47,8 +47,18 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $max = $records->max('price');
         $min = $records->min('price');
 
-        $isMax = (bccomp($record->price, $max) == 0);
-        $isMin = (bccomp($record->price, $min) == 0);
+        if ($max !== null && $min !== null && $record->price !== null) {
+            $priceStr = (string) $record->price;
+            $maxStr   = (string) $max;
+            $minStr   = (string) $min;
+
+            $isMax = (bccomp($priceStr, $maxStr) === 0);
+            $isMin = (bccomp($priceStr, $minStr) === 0);
+        } else {
+            // مدیریت حالتی که دیتایی وجود ندارد یا قیمت نال است
+            $isMax = false;
+            $isMin = false;
+        }
 
         if ($isMax && $isMin) {
             // If both are true (e.g., constant price or single record), do nothing or prioritize
