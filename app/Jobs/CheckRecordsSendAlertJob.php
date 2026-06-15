@@ -90,8 +90,14 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             }
         }
 
+        // Calculate average price for the 24-hour window
+        $avgPrice = $records->avg('price');
+        $isBelowAverage = $avgPrice !== null && $record->price !== null
+            && bccomp((string) $record->price, (string) $avgPrice) < 0;
+
         // Format values: remove all decimals
         $formattedPrice = number_format((float)$record->price, 0, '.', '');
+        $formattedAvg = number_format((float)$avgPrice, 0, '.', '');
         $message = __('bitmosis.alert') . ': ' . $this->symbol . PHP_EOL .
             __('bitmosis.price') . ": " . $formattedPrice;
 
@@ -105,6 +111,12 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $message .= PHP_EOL . __('bitmosis.max_price') . PHP_EOL . __('bitmosis.sell');
             $shouldSend = true;
             Log::info("Alert: " . $this->symbol . " - Maximum Price Reached - Price: " . $record->price);
+        }
+
+        if ($isBelowAverage) {
+            $message .= PHP_EOL . __('bitmosis.below_average') . ' (' . __('bitmosis.average') . ': ' . $formattedAvg . ')' . PHP_EOL . __('bitmosis.buy');
+            $shouldSend = true;
+            Log::info("Alert: " . $this->symbol . " - Price Below Average - Price: " . $record->price . " - Average: " . $avgPrice);
         }
 
         if ($isStrongRise) {
