@@ -25,6 +25,11 @@ class CheckRecordsSendAlertJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $hour = now()->hour;
+        if ($hour >= 22 || $hour < 5) {
+            return;
+        }
+
         bcscale(8);
 
         $record = Record::where('symbol', $this->symbol)->latest()->first();
