@@ -6,6 +6,7 @@ use App\Jobs\SendNotificationJob;
 use App\Models\Record;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 
 class CheckRecordsSendAlertJob implements ShouldQueue
@@ -107,32 +108,67 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             __('bitmosis.price') . ": " . $formattedPrice;
 
         $shouldSend = false;
+        $signals = [];
 
         if ($isMin) {
             $message .= PHP_EOL . __('bitmosis.min_price') . PHP_EOL . __('bitmosis.buy');
             $shouldSend = true;
+            $signals[] = 'buy';
             Log::info("Alert: " . $this->symbol . " - Minimum Price Reached - Price: " . $record->price);
         } elseif ($isMax) {
             $message .= PHP_EOL . __('bitmosis.max_price') . PHP_EOL . __('bitmosis.sell');
             $shouldSend = true;
+            $signals[] = 'sell';
             Log::info("Alert: " . $this->symbol . " - Maximum Price Reached - Price: " . $record->price);
         }
 
         if ($isBelowAverage) {
             $message .= PHP_EOL . __('bitmosis.below_average') . ' (' . __('bitmosis.average') . ': ' . $formattedAvg . ')' . PHP_EOL . __('bitmosis.buy');
             $shouldSend = true;
+            $signals[] = 'buy';
             Log::info("Alert: " . $this->symbol . " - Price Below Average - Price: " . $record->price . " - Average: " . $avgPrice);
         }
 
         if ($isStrongRise) {
             $message .= PHP_EOL . __('bitmosis.trend') . ": " . __('bitmosis.strong_rise');
             $shouldSend = true;
+            $signals[] = 'rise';
         } elseif ($isStrongFall) {
             $message .= PHP_EOL . __('bitmosis.trend') . ": " . __('bitmosis.strong_fall');
             $shouldSend = true;
+            $signals[] = 'fall';
         }
 
         if ($shouldSend) {
+            sort($signals);
+            $currentSignalsKey = implode(',', array_unique($signals));
+            $cacheKey = "last_alert_{$this->symbol}";
+            $lastAlert = Cache::get($cacheKey);
+
+            if ($lastAlert) {
+                $lastPrice = $lastAlert['price'];
+                $lastSignalsKey = $lastAlert['signals'];
+                $suppressionCount = $lastAlert['suppression_count'] ?? 0;
+
+                // Check if price change is less than 1%
+                $priceDiff = abs($record->price - $lastPrice);
+                $percentChange = ($priceDiff / $lastPrice) * 100;
+
+                if ($currentSignalsKey === $lastSignalsKey && $percentChange < 1 && $suppressionCount < 5) {
+                    $lastAlert['suppression_count'] = $suppressionCount + 1;
+                    Cache::put($cacheKey, $lastAlert, now()->addDays(1));
+                    Log::info("Alert suppressed for {$this->symbol}. Signals: {$currentSignalsKey}, Change: {$percentChange}%, Count: " . ($suppressionCount + 1));
+                    return;
+                }
+            }
+
+            // If we are here, we send the alert and reset/update the cache
+            Cache::put($cacheKey, [
+                'price' => $record->price,
+                'signals' => $currentSignalsKey,
+                'suppression_count' => 0,
+            ], now()->addDays(1));
+
             SendNotificationJob::dispatch($message);
         }
     }
