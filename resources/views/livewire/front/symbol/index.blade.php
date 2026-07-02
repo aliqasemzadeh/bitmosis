@@ -3,7 +3,7 @@
         <div class="flex justify-between items-center">
             <div>
                 <flux:heading size="xl" level="1">{{ __('Symbols') }}</flux:heading>
-                <flux:subheading size="lg" class="mb-6">{{ __('You can manage symbols here.') }}</flux:subheading>
+                <flux:subheading size="lg" class="mb-6">{{ __('Manage your trading symbols and assets.') }}</flux:subheading>
             </div>
             <flux:modal.trigger name="front.symbol.create.modal">
                 <flux:button variant="primary">{{ __('Create Symbol') }}</flux:button>

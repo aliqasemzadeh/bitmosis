@@ -24,11 +24,11 @@ class Chart extends Component
     {
         $records = Record::where('symbol', $this->symbol)->latest()->take(config('bitmosis.range_checker') * 72 )->get();
         $this->data = [];
-        $n = 0;
         foreach ($records as  $record) {
-            $this->data[$n]['price'] = $record->price;
-            $this->data[$n]['created_at'] = Carbon::make($record->created_at)->toString();
-            $n++;
+            $this->data[] = [
+                'price' => $record->price,
+                'created_at' => Carbon::make($record->created_at)->toString(),
+            ];
         }
 
         $this->data = array_reverse($this->data);

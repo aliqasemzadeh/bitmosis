@@ -1,4 +1,10 @@
 <div class="p-6">
+    <div class="relative mb-6 w-full">
+        <flux:heading size="xl" level="1">{{ __('Positions') }}</flux:heading>
+        <flux:subheading size="lg" class="mb-6">{{ __('View and manage your trading positions.') }}</flux:subheading>
+        <flux:separator variant="subtle" />
+    </div>
+
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <flux:card class="flex flex-col items-center justify-center p-4">
             <div class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('Total Positions') }}</div>
