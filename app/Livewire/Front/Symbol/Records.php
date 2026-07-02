@@ -20,9 +20,9 @@ class Records extends Component
     public $toDate;
     public $toTime = '23:59';
 
-    public function mount(Symbol $symbol)
+    public function mount($symbol)
     {
-        $this->symbol = $symbol;
+        $this->symbol = Symbol::where('symbol', $symbol)->firstOrFail();
         $this->fromDate = now()->subDays(7)->format('Y-m-d');
         $this->toDate = now()->format('Y-m-d');
     }
