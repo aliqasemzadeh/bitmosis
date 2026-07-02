@@ -3,6 +3,7 @@
 namespace App\Livewire\Front\Position;
 
 use App\Models\Position;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
@@ -44,6 +45,7 @@ class Index extends Component
         ];
     }
 
+    #[Layout('components.layouts.app')]
     public function render()
     {
         return view('livewire.front.position.index');
