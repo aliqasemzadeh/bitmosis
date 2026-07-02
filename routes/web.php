@@ -16,6 +16,7 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', \App\Livewire\Front\Dashboard\Index::class)->name('dashboard');
     Route::get('/dashboard/index', \App\Livewire\Front\Dashboard\Index::class)->name('dashboard.index');
     Route::get('/symbol/index', \App\Livewire\Front\Symbol\Index::class)->name('symbol.index');
+    Route::get('/symbol/records/{symbol}', \App\Livewire\Front\Symbol\Records::class)->name('symbol.records');
     Route::get('/symbol/chart/{symbol}', \App\Livewire\Front\Symbol\Chart::class)->name('symbol.chart');
     Route::get('/position/index', \App\Livewire\Front\Position\Index::class)->name('position.index');
 
