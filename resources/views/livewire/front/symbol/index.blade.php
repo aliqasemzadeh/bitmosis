@@ -15,11 +15,11 @@
     <livewire:front.symbol.edit />
     <flux:table>
         <flux:table.columns>
-            <flux:table.column>Title</flux:table.column>
-            <flux:table.column>Code</flux:table.column>
-            <flux:table.column>Price</flux:table.column>
-            <flux:table.column>Status</flux:table.column>
-            <flux:table.column>Actions</flux:table.column>
+            <flux:table.column>{{ __('Title') }}</flux:table.column>
+            <flux:table.column>{{ __('Code') }}</flux:table.column>
+            <flux:table.column>{{ __('Price') }}</flux:table.column>
+            <flux:table.column>{{ __('Status') }}</flux:table.column>
+            <flux:table.column>{{ __('Actions') }}</flux:table.column>
         </flux:table.columns>
 
         <flux:table.rows>
