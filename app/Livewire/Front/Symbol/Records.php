@@ -20,9 +20,20 @@ class Records extends Component
     public $toDate;
     public $toTime = '23:59';
 
-    public function mount($symbol)
+    public function mount($symbol = null)
     {
-        $this->symbol = Symbol::where('symbol', $symbol)->firstOrFail();
+        $symbolName = $symbol ?: 'BTC';
+        $symbolModel = Symbol::where('symbol', $symbolName)->first();
+
+        if (! $symbolModel && $symbolName !== 'BTC') {
+            $symbolModel = Symbol::where('symbol', 'BTC')->first();
+        }
+
+        if (! $symbolModel) {
+            return redirect()->route('symbol.index');
+        }
+
+        $this->symbol = $symbolModel;
         $this->fromDate = now()->subDays(7)->format('Y-m-d');
         $this->toDate = now()->format('Y-m-d');
     }
