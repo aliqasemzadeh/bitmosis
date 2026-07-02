@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Artisan;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Process;
 
 class UpdateProjectJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SetsFaLocale;
 
     /**
      * Create a new job instance.
@@ -25,6 +26,8 @@ class UpdateProjectJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $this->setFaLocale();
+
         Log::info("Starting project update (git pull)...");
         $process = Process::forever()->run('git pull');
 

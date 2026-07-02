@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Record;
 use App\Models\Symbol;
+use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -11,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 
 class GetPriceRecordJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SetsFaLocale;
 
     /**
      * Create a new job instance.
@@ -26,6 +27,8 @@ class GetPriceRecordJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $this->setFaLocale();
+
         $symbol = Symbol::where('symbol', $this->symbol)->first();
         try {
             $pendingRequest = Http::withoutVerifying();

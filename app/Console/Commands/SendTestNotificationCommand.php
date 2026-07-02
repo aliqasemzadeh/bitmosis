@@ -3,10 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Jobs\SendNotificationJob;
+use App\Traits\SetsFaLocale;
 use Illuminate\Console\Command;
 
 class SendTestNotificationCommand extends Command
 {
+    use SetsFaLocale;
+
     /**
      * The name and signature of the console command.
      *
@@ -26,6 +29,8 @@ class SendTestNotificationCommand extends Command
      */
     public function handle()
     {
+        $this->setFaLocale();
+
         $message = $this->argument('message');
 
         if (str_contains($message, ',')) {

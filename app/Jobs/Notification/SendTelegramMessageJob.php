@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Notification;
 
+use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Http;
@@ -9,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 
 class SendTelegramMessageJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SetsFaLocale;
 
     /**
      * Create a new job instance.
@@ -27,6 +28,8 @@ class SendTelegramMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $this->setFaLocale();
+
         $token = config('telegram.token');
         $url = "https://api.telegram.org/bot{$token}/sendMessage";
 

@@ -3,10 +3,13 @@
 namespace App\Console\Commands;
 
 use App\Models\Symbol;
+use App\Traits\SetsFaLocale;
 use Illuminate\Console\Command;
 
 class DispatchGetPriceRecordsCommand extends Command
 {
+    use SetsFaLocale;
+
     /**
      * The name and signature of the console command.
      *
@@ -26,6 +29,8 @@ class DispatchGetPriceRecordsCommand extends Command
      */
     public function handle()
     {
+        $this->setFaLocale();
+
         $symbols = Symbol::all();
         foreach ($symbols as $symbol) {
             \App\Jobs\GetPriceRecordJob::dispatch($symbol->symbol);

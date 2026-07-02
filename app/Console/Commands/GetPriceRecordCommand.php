@@ -4,10 +4,13 @@ namespace App\Console\Commands;
 
 use App\Jobs\GetPriceRecordJob;
 use App\Models\Symbol;
+use App\Traits\SetsFaLocale;
 use Illuminate\Console\Command;
 
 class GetPriceRecordCommand extends Command
 {
+    use SetsFaLocale;
+
     /**
      * The name and signature of the console command.
      *
@@ -27,6 +30,8 @@ class GetPriceRecordCommand extends Command
      */
     public function handle()
     {
+        $this->setFaLocale();
+
         $symbols = Symbol::all();
 
         foreach ($symbols as $symbol) {

@@ -2,6 +2,7 @@
 
 namespace App\Jobs\Notification;
 
+use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Config;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 
 class SendSmsMessageJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SetsFaLocale;
 
     /**
      * Create a new job instance.
@@ -27,6 +28,8 @@ class SendSmsMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $this->setFaLocale();
+
         // Normalize and send SMS via Sabapnovin
         [$originalMobile, $normalizedMobile] = $this->normalizeIranMobile($this->mobile);
 

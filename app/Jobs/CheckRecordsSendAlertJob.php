@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Jobs\SendNotificationJob;
 use App\Models\Position;
 use App\Models\Record;
+use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
@@ -12,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 
 class CheckRecordsSendAlertJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SetsFaLocale;
 
     /**
      * Create a new job instance.
@@ -27,6 +28,8 @@ class CheckRecordsSendAlertJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $this->setFaLocale();
+
         $hour = now()->hour;
         if ($hour >= 22 || $hour < 5) {
             return;

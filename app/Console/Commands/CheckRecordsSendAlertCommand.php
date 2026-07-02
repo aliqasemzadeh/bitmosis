@@ -4,10 +4,13 @@ namespace App\Console\Commands;
 
 use App\Jobs\CheckRecordsSendAlertJob;
 use App\Models\Symbol;
+use App\Traits\SetsFaLocale;
 use Illuminate\Console\Command;
 
 class CheckRecordsSendAlertCommand extends Command
 {
+    use SetsFaLocale;
+
     /**
      * The name and signature of the console command.
      *
@@ -27,6 +30,8 @@ class CheckRecordsSendAlertCommand extends Command
      */
     public function handle()
     {
+        $this->setFaLocale();
+
         $symbolName = $this->argument('symbol');
 
         if ($symbolName) {

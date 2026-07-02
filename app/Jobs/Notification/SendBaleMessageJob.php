@@ -2,12 +2,13 @@
 
 namespace App\Jobs\Notification;
 
+use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 class SendBaleMessageJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SetsFaLocale;
 
     /**
      * Create a new job instance.
@@ -25,6 +26,8 @@ class SendBaleMessageJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $this->setFaLocale();
+
         $token = config('bale.token');
         $chatId = $this->user;
 

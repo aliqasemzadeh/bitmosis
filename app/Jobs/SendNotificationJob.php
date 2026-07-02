@@ -5,12 +5,13 @@ namespace App\Jobs;
 use App\Jobs\Notification\SendBaleMessageJob;
 use App\Jobs\Notification\SendSmsMessageJob;
 use App\Jobs\Notification\SendTelegramMessageJob;
+use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 class SendNotificationJob implements ShouldQueue
 {
-    use Queueable;
+    use Queueable, SetsFaLocale;
 
     /**
      * Create a new job instance.
@@ -25,6 +26,8 @@ class SendNotificationJob implements ShouldQueue
      */
     public function handle(): void
     {
+        $this->setFaLocale();
+
         $alerts = config('bitmosis.alerts', []);
 
         if (in_array('sms', $alerts)) {
