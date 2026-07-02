@@ -31,7 +31,12 @@ class Symbol extends Model
      */
     public function records(): HasMany
     {
-        return $this->hasMany(Record::class, 'symbol', 'code');
+        return $this->hasMany(Record::class, 'symbol', 'symbol');
+    }
+
+    public function positions(): HasMany
+    {
+        return $this->hasMany(Position::class, 'symbol', 'symbol');
     }
 
     /**

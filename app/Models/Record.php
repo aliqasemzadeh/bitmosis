@@ -24,6 +24,21 @@ class Record extends Model
      */
     public function symbol(): BelongsTo
     {
-        return $this->belongsTo(Symbol::class, 'symbol', 'code');
+        return $this->belongsTo(Symbol::class, 'symbol', 'symbol');
+    }
+
+    public function openedPosition()
+    {
+        return $this->hasOne(Position::class, 'open_record_id');
+    }
+
+    public function closedPosition()
+    {
+        return $this->hasOne(Position::class, 'close_record_id');
+    }
+
+    public function liquidatedPosition()
+    {
+        return $this->hasOne(Position::class, 'liquidated_record_id');
     }
 }

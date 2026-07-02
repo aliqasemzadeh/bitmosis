@@ -3,6 +3,7 @@
 namespace App\Jobs;
 
 use App\Jobs\SendNotificationJob;
+use App\Models\Position;
 use App\Models\Record;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -170,6 +171,61 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             ], now()->addDays(1));
 
             SendNotificationJob::dispatch($message);
+        }
+
+        $this->handlePosition($record, $signals, $isStrongFall);
+    }
+
+    protected function handlePosition(Record $record, array $signals, bool $isStrongFall): void
+    {
+        $openPosition = Position::where('symbol', $this->symbol)
+            ->where('status', 'open')
+            ->first();
+
+        if (!$openPosition) {
+            if (in_array('buy', $signals)) {
+                Position::create([
+                    'symbol'         => $this->symbol,
+                    'status'         => 'open',
+                    'open_record_id' => $record->id,
+                ]);
+                Log::info("Position opened for {$this->symbol} at record {$record->id}");
+            }
+            return;
+        }
+
+        // If we have an open position, check for sell or liquidation
+        if (in_array('sell', $signals)) {
+            $openPrice = $openPosition->openRecord->price;
+            $closePrice = $record->price;
+
+            $profit = 0;
+            if ($openPrice > 0) {
+                $profit = (($closePrice - $openPrice) / $openPrice) * 100;
+            }
+
+            $openPosition->update([
+                'status'          => 'close',
+                'close_record_id' => $record->id,
+                'profit'          => $profit,
+            ]);
+            Log::info("Position closed for {$this->symbol} at record {$record->id}. Profit: {$profit}%");
+        } elseif ($isStrongFall) {
+            // Liquidation logic: price dropped significantly while holding
+            $openPrice = $openPosition->openRecord->price;
+            $closePrice = $record->price;
+
+            $profit = 0;
+            if ($openPrice > 0) {
+                $profit = (($closePrice - $openPrice) / $openPrice) * 100;
+            }
+
+            $openPosition->update([
+                'status'                => 'liquidated',
+                'liquidated_record_id' => $record->id,
+                'profit'                => $profit,
+            ]);
+            Log::info("Position liquidated for {$this->symbol} at record {$record->id}. Loss: {$profit}%");
         }
     }
 }
