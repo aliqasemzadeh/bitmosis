@@ -31,13 +31,13 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $this->setFaLocale();
 
         $hour = now()->hour;
-        if ($hour >= 22 || $hour < 5) {
-            return;
-        }
+        // if ($hour >= 22 || $hour < 5) {
+        //    return;
+        // }
 
         bcscale(8);
 
-        $record = Record::where('symbol', $this->symbol)->latest()->first();
+        $record = Record::where('symbol', $this->symbol)->latest('id')->first();
 
         if (!$record) {
             return;
@@ -46,7 +46,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $maxRecords = config('bitmosis.range_checker');
 
         $records = Record::where('symbol', $this->symbol)
-            ->latest()
+            ->latest('id')
             ->take($maxRecords)
             ->get();
 
@@ -74,6 +74,13 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             // If both are true (e.g., constant price or single record), do nothing or prioritize
             $isMax = false;
             $isMin = false;
+        }
+
+        // if only one record exists, it will be both max and min, but we want to alert on it if it's the first one?
+        // Actually, if we have only 1 record, $isMax and $isMin will both be true, then reset to false above.
+        // If user wants alert "at least when it's min", maybe we should allow it if it's the only record.
+        if ($records->count() === 1) {
+            $isMin = true;
         }
 
         // Trend detection for the last 15 records
