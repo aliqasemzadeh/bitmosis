@@ -1,10 +1,13 @@
 <?php
 
-use Livewire\Volt\Component;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
 
-new class extends Component {
+new #[Layout('components.layouts.app')] class extends Component
+{
     //
-}; ?>
+};
+?>
 
 <section class="w-full">
     @include('partials.settings-heading')

@@ -2,9 +2,10 @@
 
 use App\Livewire\Actions\Logout;
 use Illuminate\Support\Facades\Auth;
-use Livewire\Volt\Component;
+use Livewire\Component;
 
-new class extends Component {
+new class extends Component
+{
     public string $password = '';
 
     /**
@@ -20,7 +21,8 @@ new class extends Component {
 
         $this->redirect('/', navigate: true);
     }
-}; ?>
+};
+?>
 
 <section class="mt-10 space-y-6">
     <div class="relative mb-5">
