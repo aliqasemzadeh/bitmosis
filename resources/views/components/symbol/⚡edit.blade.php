@@ -1,5 +1,6 @@
 <?php
 
+use App\Livewire\Forms\SymbolForm;
 use App\Models\Symbol;
 use Flux\Flux;
 use Livewire\Attributes\On;
@@ -10,66 +11,19 @@ new class extends Component
 {
     use WithFileUploads;
 
-    public $symbolId;
-
-    public $title = '';
-
-    public $description = '';
-
-    public $symbol = '';
-
-    public $status = 'active';
-
-    public $icon;
-
-    public $row_number = 1;
-
-    protected function rules()
-    {
-        return [
-            'title' => 'required|string|max:255',
-            'symbol' => 'required|string|max:255|unique:symbols,symbol,'.$this->symbolId,
-            'description' => 'nullable|string',
-            'icon' => 'nullable|image|mimes:png|max:1024',
-            'status' => 'required|string|in:active,inactive',
-            'row_number' => 'required|integer|min:0',
-        ];
-    }
+    public SymbolForm $form;
 
     #[On('front.symbol.edit.assign-data')]
     public function assignData($id)
     {
-        $this->symbolId = $id;
         $symbol = Symbol::find($id);
-        $this->title = $symbol->title;
-        $this->description = $symbol->description;
-        $this->symbol = $symbol->symbol;
-        $this->row_number = $symbol->row_number;
-        $this->status = $symbol->status;
+        $this->form->setSymbol($symbol);
     }
 
     public function edit()
     {
-        $this->validate();
+        $this->form->update();
 
-        $symbol = Symbol::find($this->symbolId);
-
-        $data = [
-            'title' => $this->title,
-            'symbol' => $this->symbol,
-            'row_number' => $this->row_number,
-            'description' => $this->description,
-            'status' => $this->status,
-        ];
-
-        if ($this->icon) {
-            $iconPath = $this->icon->storePublicly('icons', 'public');
-            $data['icon'] = $iconPath;
-        }
-
-        $symbol->update($data);
-
-        $this->reset('icon');
         $this->dispatch('front.symbol.index.render');
         Flux::modal('front.symbol.edit.modal')->close();
         Flux::toast('Your changes have been saved.');
@@ -92,47 +46,47 @@ new class extends Component
                 <flux:field>
                     <flux:label>{{ __('Title') }}</flux:label>
 
-                    <flux:input wire:model="title" type="text" />
+                    <flux:input wire:model="form.title" type="text" />
 
-                    <flux:error name="title" />
+                    <flux:error name="form.title" />
                 </flux:field>
 
                 <flux:field>
                     <flux:label>{{ __('Symbol') }}</flux:label>
 
-                    <flux:input wire:model="symbol" type="text" />
+                    <flux:input wire:model="form.symbol" type="text" />
 
-                    <flux:error name="symbol" />
+                    <flux:error name="form.symbol" />
                 </flux:field>
 
                 <flux:field>
                     <flux:label>{{ __('Row Number') }}</flux:label>
 
-                    <flux:input wire:model="row_number" type="number" min="0" />
+                    <flux:input wire:model="form.row_number" type="number" min="0" />
 
-                    <flux:error name="row_number" />
+                    <flux:error name="form.row_number" />
                 </flux:field>
 
-                <flux:textarea wire:model="description" :label="__('Description')" rows="auto" />
+                <flux:textarea wire:model="form.description" :label="__('Description')" rows="auto" />
 
                 <flux:field>
                     <flux:label>{{ __('Icon') }}</flux:label>
 
-                    <flux:input wire:model="icon" type="file" accept=".png" />
+                    <flux:input wire:model="form.icon" type="file" accept=".png" />
                     <div class="text-xs text-gray-500 mt-1">{{ __('Only PNG files are accepted') }}</div>
 
-                    <flux:error name="icon" />
+                    <flux:error name="form.icon" />
                 </flux:field>
 
                 <flux:field>
                     <flux:label>{{ __('Status') }}</flux:label>
 
-                    <flux:select wire:model="status">
+                    <flux:select wire:model="form.status">
                         <option value="active">Active</option>
                         <option value="inactive">Inactive</option>
                     </flux:select>
 
-                    <flux:error name="status" />
+                    <flux:error name="form.status" />
                 </flux:field>
 
             </div>

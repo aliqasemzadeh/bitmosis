@@ -40,7 +40,7 @@ new class extends Component
 
                     <flux:input wire:model="form.title" type="text" />
 
-                    <flux:error name="title" />
+                    <flux:error name="form.title" />
                 </flux:field>
 
                 <flux:field>
@@ -48,7 +48,7 @@ new class extends Component
 
                     <flux:input wire:model="form.symbol" type="text" />
 
-                    <flux:error name="symbol" />
+                    <flux:error name="form.symbol" />
                 </flux:field>
 
                 <flux:field>
@@ -56,7 +56,7 @@ new class extends Component
 
                     <flux:input wire:model="form.row_number" type="number" min="0" />
 
-                    <flux:error name="row_number" />
+                    <flux:error name="form.row_number" />
                 </flux:field>
 
                 <flux:textarea wire:model="form.description" :label="__('Description')" rows="auto" />
@@ -67,7 +67,7 @@ new class extends Component
                     <flux:input wire:model="form.icon" type="file" accept=".png" />
                     <div class="text-xs text-gray-500 mt-1">{{ __('Only PNG files are accepted') }}</div>
 
-                    <flux:error name="icon" />
+                    <flux:error name="form.icon" />
                 </flux:field>
 
                 <flux:field>
@@ -78,7 +78,7 @@ new class extends Component
                         <option value="inactive">Inactive</option>
                     </flux:select>
 
-                    <flux:error name="status" />
+                    <flux:error name="form.status" />
                 </flux:field>
 
             </div>
