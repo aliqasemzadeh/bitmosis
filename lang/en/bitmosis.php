@@ -51,4 +51,13 @@ return [
     'select_symbol' => 'Select Symbol',
     'select_record' => 'Select Record',
     'none' => 'None',
+    'max_price' => 'Maximum Price',
+    'min_price' => 'Minimum Price',
+    'max' => 'Max',
+    'min' => 'Min',
+    'alert' => 'Alert',
+    'buy' => 'Buy',
+    'sell' => 'Sell',
+    'rise' => 'Rise',
+    'fall' => 'Fall',
 ];

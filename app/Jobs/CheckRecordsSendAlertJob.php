@@ -171,7 +171,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
             $msg = __('bitmosis.position_closed') . ': ' . $this->symbol . PHP_EOL .
                    __('bitmosis.price') . ': ' . $this->faNum(number_format($currentPrice, 0, '.', '')) . PHP_EOL .
-                   __('bitmosis.profit') . ': %' . $this->faNum(round($profit, 2));
+                   __('bitmosis.profit') . ': ' . $this->faNum(round($profit, 2)) . '٪';
             SendNotificationJob::dispatch($msg);
 
             return;
@@ -194,7 +194,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
             $msg = __('bitmosis.position_closed') . ': ' . $this->symbol . PHP_EOL .
                    __('bitmosis.price') . ': ' . $this->faNum(number_format($currentPrice, 0, '.', '')) . PHP_EOL .
-                   __('bitmosis.profit') . ': %' . $this->faNum(round($profit, 2));
+                   __('bitmosis.profit') . ': ' . $this->faNum(round($profit, 2)) . '٪';
             SendNotificationJob::dispatch($msg);
         } elseif ($isStrongFall || $openPosition->current_profit <= -5) {
             // Liquidation logic: price dropped significantly while holding
@@ -214,7 +214,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
             $msg = __('bitmosis.position_liquidated') . ': ' . $this->symbol . PHP_EOL .
                    __('bitmosis.price') . ': ' . $this->faNum(number_format($currentPrice, 0, '.', '')) . PHP_EOL .
-                   __('bitmosis.profit') . ': %' . $this->faNum(round($profit, 2));
+                   __('bitmosis.profit') . ': ' . $this->faNum(round($profit, 2)) . '٪';
             SendNotificationJob::dispatch($msg);
         }
     }
