@@ -76,4 +76,8 @@ return [
     'close' => 'Close',
     'liquidated' => 'Liquidated',
     'search_record' => 'Search Record',
+    'from_date' => 'From Date',
+    'from_time' => 'From Time',
+    'to_date' => 'To Date',
+    'to_time' => 'To Time',
 ];

@@ -2,6 +2,7 @@
 
 use App\Models\Position;
 use Flux\Flux;
+use Illuminate\Support\Carbon;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
@@ -12,16 +13,35 @@ new #[Layout('components.layouts.app')] class extends Component
 {
     use WithPagination;
 
-    public $search = '';
+    public $fromDate;
+
+    public $fromTime = '00:00';
+
+    public $toDate;
+
+    public $toTime = '23:59';
 
     public $sortBy = 'created_at';
 
     public $sortDirection = 'desc';
 
+    public function mount()
+    {
+        $this->fromDate = now()->subDays(30)->format('Y-m-d');
+        $this->toDate = now()->format('Y-m-d');
+    }
+
     #[On('refresh-data')]
     public function refreshData()
     {
         $this->resetPage();
+    }
+
+    public function updated($propertyName)
+    {
+        if (in_array($propertyName, ['fromDate', 'fromTime', 'toDate', 'toTime'])) {
+            $this->resetPage();
+        }
     }
 
     public function delete(Position $position)
@@ -44,10 +64,20 @@ new #[Layout('components.layouts.app')] class extends Component
     #[Computed]
     public function positions()
     {
-        return Position::query()
-            ->with(['symbolRelation', 'openRecord', 'closeRecord', 'liquidatedRecord'])
-            ->when($this->search, fn ($query) => $query->where('symbol', 'like', '%' . $this->search . '%'))
-            ->tap(fn ($query) => $this->sortBy ? $query->orderBy($this->sortBy, $this->sortDirection) : $query)
+        $query = Position::query()
+            ->with(['symbolRelation', 'openRecord', 'closeRecord', 'liquidatedRecord']);
+
+        if ($this->fromDate) {
+            $from = Carbon::parse($this->fromDate.' '.$this->fromTime);
+            $query->where('created_at', '>=', $from);
+        }
+
+        if ($this->toDate) {
+            $to = Carbon::parse($this->toDate.' '.$this->toTime);
+            $query->where('created_at', '<=', $to);
+        }
+
+        return $query->tap(fn ($query) => $this->sortBy ? $query->orderBy($this->sortBy, $this->sortDirection) : $query)
             ->paginate(config('bitmosis.per_page'));
     }
 
@@ -129,7 +159,27 @@ new #[Layout('components.layouts.app')] class extends Component
     </div>
 
     <flux:card class="mb-6">
-        <flux:input wire:model.live.debounce.300ms="search" icon="search" placeholder="{{ __('bitmosis.search_symbol') }}..." />
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+            <flux:field>
+                <flux:label>{{ __('bitmosis.from_date') }}</flux:label>
+                <flux:date-picker wire:model.live="fromDate" selectable-header />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('bitmosis.from_time') }}</flux:label>
+                <flux:time-picker wire:model.live="fromTime" selectable-header />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('bitmosis.to_date') }}</flux:label>
+                <flux:date-picker wire:model.live="toDate" selectable-header />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('bitmosis.to_time') }}</flux:label>
+                <flux:time-picker wire:model.live="toTime" selectable-header />
+            </flux:field>
+        </div>
     </flux:card>
 
     <flux:table :paginate="$this->positions">
