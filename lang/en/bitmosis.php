@@ -69,4 +69,6 @@ return [
     'schedule_cleared' => 'Schedule cache cleared successfully.',
     'view_cache_cleared' => 'View cache cleared successfully.',
     'route_cache_cleared' => 'Route cache cleared successfully.',
+    'win_rate' => 'Win Rate',
+    'total_profit' => 'Total Profit',
 ];

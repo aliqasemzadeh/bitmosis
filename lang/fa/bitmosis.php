@@ -65,4 +65,6 @@ return [
     'schedule_cleared' => 'حافظه موقت زمان‌بندی با موفقیت پاک شد.',
     'view_cache_cleared' => 'حافظه موقت نماها پاک شد.',
     'route_cache_cleared' => 'حافظه موقت مسیرها پاک شد.',
+    'win_rate' => 'نرخ برد',
+    'total_profit' => 'مجموع سود/ضرر',
 ];

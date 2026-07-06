@@ -54,11 +54,22 @@ new #[Layout('components.layouts.app')] class extends Component
     #[Computed]
     public function stats()
     {
+        $total = Position::count();
+        $success = Position::where('status', 'close')->count();
+        $failed = Position::where('status', 'liquidated')->count();
+        $open = Position::where('status', 'open')->count();
+
+        $closedAndLiquidated = $success + $failed;
+        $winRate = $closedAndLiquidated > 0 ? ($success / $closedAndLiquidated) * 100 : 0;
+        $totalProfit = Position::whereIn('status', ['close', 'liquidated'])->sum('profit');
+
         return [
-            'total' => Position::count(),
-            'success' => Position::where('status', 'close')->count(),
-            'failed' => Position::where('status', 'liquidated')->count(),
-            'open' => Position::where('status', 'open')->count(),
+            'total' => $total,
+            'success' => $success,
+            'failed' => $failed,
+            'open' => $open,
+            'win_rate' => number_format($winRate, 2),
+            'total_profit' => number_format($totalProfit, 2),
         ];
     }
 };
@@ -90,7 +101,7 @@ new #[Layout('components.layouts.app')] class extends Component
         </div>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-6">
         <flux:card class="flex flex-col items-center justify-center p-4">
             <div class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('bitmosis.total_positions') }}</div>
             <div class="text-2xl font-bold">{{ $this->stats['total'] }}</div>
@@ -106,6 +117,14 @@ new #[Layout('components.layouts.app')] class extends Component
         <flux:card class="flex flex-col items-center justify-center p-4 border-s-4 border-blue-500">
             <div class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('bitmosis.open') }}</div>
             <div class="text-2xl font-bold text-blue-600">{{ $this->stats['open'] }}</div>
+        </flux:card>
+        <flux:card class="flex flex-col items-center justify-center p-4 border-s-4 border-amber-500">
+            <div class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('bitmosis.win_rate') }}</div>
+            <div class="text-2xl font-bold text-amber-600">{{ $this->stats['win_rate'] }}%</div>
+        </flux:card>
+        <flux:card class="flex flex-col items-center justify-center p-4 border-s-4 border-purple-500">
+            <div class="text-sm text-zinc-500 dark:text-zinc-400">{{ __('bitmosis.total_profit') }}</div>
+            <div class="text-2xl font-bold text-purple-600">{{ $this->stats['total_profit'] }}%</div>
         </flux:card>
     </div>
 
