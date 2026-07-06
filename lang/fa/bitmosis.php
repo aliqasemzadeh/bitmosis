@@ -56,4 +56,13 @@ return [
     'sell' => 'فروش',
     'rise' => 'صعود',
     'fall' => 'نزول',
+    'system_management' => 'مدیریت سیستم',
+    'restart_queue' => 'بازنشانی صف',
+    'restart_schedule' => 'بازنشانی زمان‌بندی',
+    'clear_view_cache' => 'پاکسازی حافظه موقت نماها',
+    'clear_route_cache' => 'پاکسازی حافظه موقت مسیرها',
+    'queue_restarted' => 'صف با موفقیت بازنشانی شد.',
+    'schedule_cleared' => 'حافظه موقت زمان‌بندی با موفقیت پاک شد.',
+    'view_cache_cleared' => 'حافظه موقت نماها پاک شد.',
+    'route_cache_cleared' => 'حافظه موقت مسیرها پاک شد.',
 ];

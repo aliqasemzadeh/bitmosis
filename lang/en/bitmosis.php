@@ -60,4 +60,13 @@ return [
     'sell' => 'Sell',
     'rise' => 'Rise',
     'fall' => 'Fall',
+    'system_management' => 'System Management',
+    'restart_queue' => 'Restart Queue',
+    'restart_schedule' => 'Restart Schedule',
+    'clear_view_cache' => 'Clear View Cache',
+    'clear_route_cache' => 'Clear Route Cache',
+    'queue_restarted' => 'Queue restarted successfully.',
+    'schedule_cleared' => 'Schedule cache cleared successfully.',
+    'view_cache_cleared' => 'View cache cleared successfully.',
+    'route_cache_cleared' => 'Route cache cleared successfully.',
 ];
