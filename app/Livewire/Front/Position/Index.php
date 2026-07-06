@@ -7,6 +7,8 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
+use Flux;
 
 class Index extends Component
 {
@@ -14,6 +16,19 @@ class Index extends Component
 
     public $sortBy = 'created_at';
     public $sortDirection = 'desc';
+
+    #[On('refresh-data')]
+    public function refresh()
+    {
+        // Refresh the component
+    }
+
+    public function delete(Position $position)
+    {
+        $position->delete();
+        
+        Flux::toast(__('bitmosis.delete_success'));
+    }
 
     public function sort($column)
     {
@@ -29,9 +44,9 @@ class Index extends Component
     public function positions()
     {
         return Position::query()
-            ->with(['openRecord', 'closeRecord', 'liquidatedRecord'])
+            ->with(['symbol', 'openRecord', 'closeRecord', 'liquidatedRecord'])
             ->tap(fn ($query) => $this->sortBy ? $query->orderBy($this->sortBy, $this->sortDirection) : $query)
-            ->paginate(10);
+            ->paginate(config('bitmosis.per_page', 10));
     }
 
     #[Computed]

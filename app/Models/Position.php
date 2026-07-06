@@ -38,7 +38,7 @@ class Position extends Model
 
     public function getCurrentPriceAttribute()
     {
-        return $this->symbol()->first()?->getLatestRecordWithCache() ?? 0;
+        return $this->symbol?->getLatestRecordWithCache() ?? 0;
     }
 
     public function getCurrentProfitAttribute()

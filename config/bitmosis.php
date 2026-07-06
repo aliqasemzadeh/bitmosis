@@ -14,4 +14,5 @@ return [
         'url' => env('PRICE_PROXY_URL'),
         'enabled' => env('PRICE_PROXY_ENABLED', false),
     ],
+    'per_page' => 10,
 ];
