@@ -22,6 +22,7 @@ yarn-error.log
 /.vscode
 /.zed
 /php_error.log
+bitmosis
 
 # EnvKit — per-project PHP error log (do not commit)
 php_error.log
