@@ -71,4 +71,5 @@ return [
     'chart' => 'چارت',
     'close' => 'بسته',
     'liquidated' => 'نقد شده',
+    'search_record' => 'جستجوی رکورد',
 ];

@@ -10,6 +10,7 @@ use Livewire\Component;
 new class extends Component
 {
     public PositionForm $form;
+    public $recordSearch = '';
 
     public function save()
     {
@@ -41,6 +42,12 @@ new class extends Component
 
         return Record::query()
             ->where('symbol', $this->form->symbol)
+            ->when($this->recordSearch, function ($query) {
+                $query->where(function ($q) {
+                    $q->where('price', 'like', '%' . $this->recordSearch . '%')
+                      ->orWhere('created_at', 'like', '%' . $this->recordSearch . '%');
+                });
+            })
             ->latest()
             ->limit(100)
             ->get()
@@ -76,29 +83,41 @@ new class extends Component
         </flux:field>
 
         <flux:field>
-            <flux:select wire:model="form.open_record_id" label="{{ __('bitmosis.open_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
+            <flux:select wire:model="form.open_record_id" label="{{ __('bitmosis.open_record') }}" variant="combobox" :filter="false">
+                <x-slot name="input">
+                    <flux:select.input wire:model.live.debounce.300ms="recordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
+                </x-slot>
+
                 @foreach ($this->records as $record)
-                    <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
+                    <flux:select.option :value="$record['value']" wire:key="open-{{ $record['value'] }}">{{ $record['label'] }}</flux:select.option>
                 @endforeach
             </flux:select>
             <flux:error name="form.open_record_id" />
         </flux:field>
 
         <flux:field>
-            <flux:select wire:model="form.close_record_id" label="{{ __('bitmosis.close_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
+            <flux:select wire:model="form.close_record_id" label="{{ __('bitmosis.close_record') }}" variant="combobox" :filter="false">
+                <x-slot name="input">
+                    <flux:select.input wire:model.live.debounce.300ms="recordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
+                </x-slot>
+
                 <flux:select.option value="">{{ __('bitmosis.none') }}</flux:select.option>
                 @foreach ($this->records as $record)
-                    <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
+                    <flux:select.option :value="$record['value']" wire:key="close-{{ $record['value'] }}">{{ $record['label'] }}</flux:select.option>
                 @endforeach
             </flux:select>
             <flux:error name="form.close_record_id" />
         </flux:field>
 
         <flux:field>
-            <flux:select wire:model="form.liquidated_record_id" label="{{ __('bitmosis.liquidated_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
+            <flux:select wire:model="form.liquidated_record_id" label="{{ __('bitmosis.liquidated_record') }}" variant="combobox" :filter="false">
+                <x-slot name="input">
+                    <flux:select.input wire:model.live.debounce.300ms="recordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
+                </x-slot>
+
                 <flux:select.option value="">{{ __('bitmosis.none') }}</flux:select.option>
                 @foreach ($this->records as $record)
-                    <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
+                    <flux:select.option :value="$record['value']" wire:key="liq-{{ $record['value'] }}">{{ $record['label'] }}</flux:select.option>
                 @endforeach
             </flux:select>
             <flux:error name="form.liquidated_record_id" />

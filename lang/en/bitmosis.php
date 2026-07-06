@@ -75,4 +75,5 @@ return [
     'chart' => 'Chart',
     'close' => 'Close',
     'liquidated' => 'Liquidated',
+    'search_record' => 'Search Record',
 ];
