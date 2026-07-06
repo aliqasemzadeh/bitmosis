@@ -17,33 +17,21 @@ new class extends Component
     public $selectedCloseRecordLabel = '';
     public $selectedLiquidatedRecordLabel = '';
 
-    public function updatedFormOpenRecordId($value)
+    public function updatedForm($value, $key)
     {
-        if ($value) {
+        if ($key === 'open_record_id') {
             $record = Record::find($value);
             $this->selectedOpenRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
-        } else {
-            $this->selectedOpenRecordLabel = '';
         }
-    }
 
-    public function updatedFormCloseRecordId($value)
-    {
-        if ($value) {
+        if ($key === 'close_record_id') {
             $record = Record::find($value);
             $this->selectedCloseRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
-        } else {
-            $this->selectedCloseRecordLabel = '';
         }
-    }
 
-    public function updatedFormLiquidatedRecordId($value)
-    {
-        if ($value) {
+        if ($key === 'liquidated_record_id') {
             $record = Record::find($value);
             $this->selectedLiquidatedRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
-        } else {
-            $this->selectedLiquidatedRecordLabel = '';
         }
     }
 
