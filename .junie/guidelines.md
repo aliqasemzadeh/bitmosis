@@ -6,7 +6,7 @@
 4-TailwindCSS
 5-AlpineJS
 6-PHP 8.4
-7-All Text Must Translate in /lang/en/lms.php If you want to add new text add it in lms.php.
+7-All Text Must Translate in /lang/en/bitmosis.php If you want to add new text add it in bitmosis.php.
 8-Optimize Queries check N + 1 problem.
 9-Try to use AlpineJS for UI and Livewire for Backend.
 10-We have to use modal for create and edit form.
@@ -25,12 +25,12 @@
 22-When you want to load livewire component user <livewire:component-name :key="$componentId" />
 24-After all livewire action we need Flux::toast('message');
 25-for actions use buttons with icon and tooltip.
-<flux:tooltip content="{{ __('lms.import') }}">
+<flux:tooltip content="{{ __('bitmosis.import') }}">
 <flux:button size="xs" variant="primary" color="teal" icon="upload" icon:variant="outline" wire:click="$dispatch('learning-management.student.import.assign-data', { classId: {{ $class->id }} })" />
 </flux:tooltip>
 
-                            <flux:tooltip content="{{ __('lms.delete') }}">
-                                <flux:button size="xs" variant="primary" color="red" icon="trash" icon:variant="outline" wire:click="delete({{ $class->id }})" wire:confirm="{{ __('lms.are_you_sure') }}" />
+                            <flux:tooltip content="{{ __('bitmosis.delete') }}">
+                                <flux:button size="xs" variant="primary" color="red" icon="trash" icon:variant="outline" wire:click="delete({{ $class->id }})" wire:confirm="{{ __('bitmosis.are_you_sure') }}" />
                             </flux:tooltip>
 28-For Table use https://fluxui.dev/components/table and add search in searchable fields top of <flux:table.columns>
 29-For Search and Fillter create use card and use <flux:card> and data of table use <flux:table.columns>
@@ -58,12 +58,12 @@
 33-In forms and modals only user w-full buttons and only save
 34-try to use colors
 35- for edit and delete use these buttons
-<flux:tooltip content="{{ __('lms.edit') }}">
+<flux:tooltip content="{{ __('bitmosis.edit') }}">
 <flux:button size="xs" variant="primary" color="blue" icon="pencil" icon:variant="outline" wire:click="$dispatch('panels.administrator.user.edit.assign-data', { user: {{ $user->id }} })" />
 </flux:tooltip>
 
-                                    <flux:tooltip content="{{ __('lms.delete') }}">
-                                        <flux:button size="xs" variant="primary" color="red" icon="trash" icon:variant="outline" wire:click="delete({{ $user->id }})" wire:confirm="{{ __('lms.are_you_sure') }}" />
+                                    <flux:tooltip content="{{ __('bitmosis.delete') }}">
+                                        <flux:button size="xs" variant="primary" color="red" icon="trash" icon:variant="outline" wire:click="delete({{ $user->id }})" wire:confirm="{{ __('bitmosis.are_you_sure') }}" />
                                     </flux:tooltip>
 36-Livewire events use Livewire\Attributes\On; and use $this->dispatch('event-name');
 <?php // resources/views/components/⚡dashboard.blade.php
@@ -90,11 +90,11 @@ new class extends Component {
 <div>
     <div class="space-y-6">
         <div class="flex items-center justify-between">
-            <flux:heading size="xl">{{ __('lms.users') }}</flux:heading>
+            <flux:heading size="xl">{{ __('bitmosis.users') }}</flux:heading>
 
             <flux:modal.trigger name="user-create-modal">
                 <flux:button variant="primary" color="teal" icon="plus">
-                    {{ __('lms.create_user') }}
+                    {{ __('bitmosis.create_user') }}
                 </flux:button>
             </flux:modal.trigger>
 
@@ -102,15 +102,15 @@ new class extends Component {
 
         <flux:card>
             <div class="mb-4">
-                <flux:input wire:model.live.debounce.300ms="search" icon="search" placeholder="{{ __('lms.search') }}..." />
+                <flux:input wire:model.live.debounce.300ms="search" icon="search" placeholder="{{ __('bitmosis.search') }}..." />
             </div>
 
             <flux:table :paginate="$this->users">
                 <flux:table.columns>
-                    <flux:table.column>{{ __('lms.first_name') }}</flux:table.column>
-                    <flux:table.column>{{ __('lms.last_name') }}</flux:table.column>
-                    <flux:table.column>{{ __('lms.email') }}</flux:table.column>
-                    <flux:table.column align="end">{{ __('lms.actions') }}</flux:table.column>
+                    <flux:table.column>{{ __('bitmosis.first_name') }}</flux:table.column>
+                    <flux:table.column>{{ __('bitmosis.last_name') }}</flux:table.column>
+                    <flux:table.column>{{ __('bitmosis.email') }}</flux:table.column>
+                    <flux:table.column align="end">{{ __('bitmosis.actions') }}</flux:table.column>
                 </flux:table.columns>
 
                 <flux:table.rows>
@@ -121,12 +121,12 @@ new class extends Component {
                             <flux:table.cell>{{ $user->email }}</flux:table.cell>
                             <flux:table.cell align="end">
                                 <div class="flex justify-end gap-2">
-                                    <flux:tooltip content="{{ __('lms.edit') }}">
+                                    <flux:tooltip content="{{ __('bitmosis.edit') }}">
                                         <flux:button size="xs" variant="primary" color="blue" icon="pencil" icon:variant="outline" wire:click="$dispatch('panels.administrator.user.edit.assign-data', { user: {{ $user->id }} })" />
                                     </flux:tooltip>
 
-                                    <flux:tooltip content="{{ __('lms.delete') }}">
-                                        <flux:button size="xs" variant="primary" color="red" icon="trash" icon:variant="outline" wire:click="delete({{ $user->id }})" wire:confirm="{{ __('lms.are_you_sure') }}" />
+                                    <flux:tooltip content="{{ __('bitmosis.delete') }}">
+                                        <flux:button size="xs" variant="primary" color="red" icon="trash" icon:variant="outline" wire:click="delete({{ $user->id }})" wire:confirm="{{ __('bitmosis.are_you_sure') }}" />
                                     </flux:tooltip>
                                 </div>
                             </flux:table.cell>
@@ -140,7 +140,7 @@ new class extends Component {
     <livewire:user.create />
     <livewire:user.edit />
 </div>
-40-For per_page use  ->paginate(config('lms.per_page'));
+40-For per_page use  ->paginate(config('bitmosis.per_page'));
 41-use wire:confirm  for any danger like remove and delete <flux:button
     type="button"
     wire:click="delete"

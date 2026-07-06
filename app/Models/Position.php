@@ -35,4 +35,25 @@ class Position extends Model
     {
         return $this->belongsTo(Record::class, 'liquidated_record_id');
     }
+
+    public function getCurrentPriceAttribute()
+    {
+        return $this->symbol()->first()?->getLatestRecordWithCache() ?? 0;
+    }
+
+    public function getCurrentProfitAttribute()
+    {
+        if ($this->status !== 'open') {
+            return $this->profit;
+        }
+
+        $openPrice = $this->openRecord?->price ?? 0;
+        $currentPrice = $this->current_price;
+
+        if ($openPrice <= 0) {
+            return 0;
+        }
+
+        return (($currentPrice - $openPrice) / $openPrice) * 100;
+    }
 }
