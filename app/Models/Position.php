@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 ])]
 class Position extends Model
 {
+    use \Illuminate\Database\Eloquent\SoftDeletes;
 
     public function symbolRelation()
     {

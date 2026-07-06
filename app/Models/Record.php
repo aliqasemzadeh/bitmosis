@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 ])]
 class Record extends Model
 {
+    use SoftDeletes;
 
     protected $casts = [
         'price' => 'double',

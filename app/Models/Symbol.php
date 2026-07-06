@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 ])]
 class Symbol extends Model
 {
+    use SoftDeletes;
 
     protected $casts = [
         'options' => 'array',
