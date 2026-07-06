@@ -67,4 +67,8 @@ return [
     'route_cache_cleared' => 'حافظه موقت مسیرها پاک شد.',
     'win_rate' => 'نرخ برد',
     'total_profit' => 'مجموع سود/ضرر',
+    'records' => 'رکورد ها',
+    'chart' => 'چارت',
+    'close' => 'بسته',
+    'liquidated' => 'نقد شده',
 ];

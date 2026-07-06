@@ -71,4 +71,8 @@ return [
     'route_cache_cleared' => 'Route cache cleared successfully.',
     'win_rate' => 'Win Rate',
     'total_profit' => 'Total Profit',
+    'records' => 'Records',
+    'chart' => 'Chart',
+    'close' => 'Close',
+    'liquidated' => 'Liquidated',
 ];
