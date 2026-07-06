@@ -67,39 +67,57 @@ new class extends Component
             <flux:subheading>{{ __('bitmosis.edit_position_details') }}</flux:subheading>
         </div>
 
-        <flux:select wire:model.live="form.symbol" label="{{ __('bitmosis.symbol') }}" placeholder="{{ __('bitmosis.select_symbol') }}" searchable>
-            @foreach ($this->symbols as $symbol)
-                <flux:select.option :value="$symbol['value']">{{ $symbol['label'] }}</flux:select.option>
-            @endforeach
-        </flux:select>
+        <flux:field>
+            <flux:select wire:model.live="form.symbol" label="{{ __('bitmosis.symbol') }}" placeholder="{{ __('bitmosis.select_symbol') }}" searchable>
+                @foreach ($this->symbols as $symbol)
+                    <flux:select.option :value="$symbol['value']">{{ $symbol['label'] }}</flux:select.option>
+                @endforeach
+            </flux:select>
+            <flux:error name="form.symbol" />
+        </flux:field>
 
-        <flux:select wire:model="form.status" label="{{ __('bitmosis.status') }}">
-            <flux:select.option value="open">{{ __('bitmosis.open') }}</flux:select.option>
-            <flux:select.option value="close">{{ __('bitmosis.close') }}</flux:select.option>
-            <flux:select.option value="liquidated">{{ __('bitmosis.liquidated') }}</flux:select.option>
-        </flux:select>
+        <flux:field>
+            <flux:select wire:model="form.status" label="{{ __('bitmosis.status') }}">
+                <flux:select.option value="open">{{ __('bitmosis.open') }}</flux:select.option>
+                <flux:select.option value="close">{{ __('bitmosis.close') }}</flux:select.option>
+                <flux:select.option value="liquidated">{{ __('bitmosis.liquidated') }}</flux:select.option>
+            </flux:select>
+            <flux:error name="form.status" />
+        </flux:field>
 
-        <flux:select wire:model="form.open_record_id" label="{{ __('bitmosis.open_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
-            @foreach ($this->records as $record)
-                <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
-            @endforeach
-        </flux:select>
+        <flux:field>
+            <flux:select wire:model="form.open_record_id" label="{{ __('bitmosis.open_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
+                @foreach ($this->records as $record)
+                    <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
+                @endforeach
+            </flux:select>
+            <flux:error name="form.open_record_id" />
+        </flux:field>
 
-        <flux:select wire:model="form.close_record_id" label="{{ __('bitmosis.close_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
-            <flux:select.option value="">{{ __('bitmosis.none') }}</flux:select.option>
-            @foreach ($this->records as $record)
-                <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
-            @endforeach
-        </flux:select>
+        <flux:field>
+            <flux:select wire:model="form.close_record_id" label="{{ __('bitmosis.close_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
+                <flux:select.option value="">{{ __('bitmosis.none') }}</flux:select.option>
+                @foreach ($this->records as $record)
+                    <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
+                @endforeach
+            </flux:select>
+            <flux:error name="form.close_record_id" />
+        </flux:field>
 
-        <flux:select wire:model="form.liquidated_record_id" label="{{ __('bitmosis.liquidated_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
-            <flux:select.option value="">{{ __('bitmosis.none') }}</flux:select.option>
-            @foreach ($this->records as $record)
-                <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
-            @endforeach
-        </flux:select>
+        <flux:field>
+            <flux:select wire:model="form.liquidated_record_id" label="{{ __('bitmosis.liquidated_record') }}" placeholder="{{ __('bitmosis.select_record') }}" searchable>
+                <flux:select.option value="">{{ __('bitmosis.none') }}</flux:select.option>
+                @foreach ($this->records as $record)
+                    <flux:select.option :value="$record['value']">{{ $record['label'] }}</flux:select.option>
+                @endforeach
+            </flux:select>
+            <flux:error name="form.liquidated_record_id" />
+        </flux:field>
 
-        <flux:input type="number" step="0.01" wire:model="form.profit" label="{{ __('bitmosis.profit') }}" />
+        <flux:field>
+            <flux:input type="number" step="0.01" wire:model="form.profit" label="{{ __('bitmosis.profit') }}" />
+            <flux:error name="form.profit" />
+        </flux:field>
 
         <div class="flex">
             <flux:spacer />
