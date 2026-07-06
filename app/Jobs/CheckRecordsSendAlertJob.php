@@ -30,10 +30,12 @@ class CheckRecordsSendAlertJob implements ShouldQueue
     {
         $this->setFaLocale();
 
+        $symbol = Symbol::where('symbol', $this->symbol)->first();
+        if (!$symbol || $symbol->status !== 'active') {
+            return;
+        }
+
         $hour = now()->hour;
-        // if ($hour >= 22 || $hour < 5) {
-        //    return;
-        // }
 
         bcscale(8);
 
@@ -107,64 +109,20 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             }
         }
 
-        // Calculate average price for the 24-hour window
-        $avgPrice = $records->avg('price');
-        $isBelowAverage = $avgPrice !== null && $record->price !== null
-            && bccomp((string) $record->price, (string) $avgPrice) < 0;
-
-        // Format values: remove all decimals
-        $formattedPrice = number_format((float)$record->price, 0, '.', '');
-        $formattedAvg = number_format((float)$avgPrice, 0, '.', '');
-        $message = __('bitmosis.alert') . ': ' . $this->symbol . PHP_EOL .
-            __('bitmosis.price') . ": " . $formattedPrice;
-
-        $shouldSend = false;
         $signals = [];
 
         if ($isMin) {
-            $message .= PHP_EOL . __('bitmosis.min_price') . PHP_EOL . __('bitmosis.buy');
-            $shouldSend = true;
             $signals[] = 'buy';
             Log::info("Alert: " . $this->symbol . " - Minimum Price Reached - Price: " . $record->price);
         } elseif ($isMax) {
-            $message .= PHP_EOL . __('bitmosis.max_price') . PHP_EOL . __('bitmosis.sell');
-            $shouldSend = true;
             $signals[] = 'sell';
             Log::info("Alert: " . $this->symbol . " - Maximum Price Reached - Price: " . $record->price);
         }
 
-        if ($isBelowAverage) {
-            $message .= PHP_EOL . __('bitmosis.below_average') . ' (' . __('bitmosis.average') . ': ' . $formattedAvg . ')' . PHP_EOL . __('bitmosis.buy');
-            $shouldSend = true;
-            $signals[] = 'buy';
-            Log::info("Alert: " . $this->symbol . " - Price Below Average - Price: " . $record->price . " - Average: " . $avgPrice);
-        }
-
         if ($isStrongRise) {
-            $message .= PHP_EOL . __('bitmosis.trend') . ": " . __('bitmosis.strong_rise');
-            $shouldSend = true;
             $signals[] = 'rise';
         } elseif ($isStrongFall) {
-            $message .= PHP_EOL . __('bitmosis.trend') . ": " . __('bitmosis.strong_fall');
-            $shouldSend = true;
             $signals[] = 'fall';
-        }
-
-        if ($shouldSend) {
-            sort($signals);
-            $currentSignalsKey = implode(',', array_unique($signals));
-            $cacheKey = "last_alert_{$this->symbol}";
-            $lastAlertTime = Cache::get($cacheKey . "_time");
-
-            if ($lastAlertTime && now()->diffInMinutes($lastAlertTime) < 60) {
-                Log::info("Alert suppressed for {$this->symbol} due to 1-hour throttle. Signals: {$currentSignalsKey}");
-                return;
-            }
-
-            // If we are here, we send the alert and update the cache time
-            Cache::put($cacheKey . "_time", now(), now()->addHours(24));
-
-            SendNotificationJob::dispatch($message);
         }
 
         $this->handlePosition($record, $signals, $isStrongFall);

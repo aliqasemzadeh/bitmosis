@@ -18,7 +18,7 @@ new class extends Component
 
     public $symbol = '';
 
-    public $status = '';
+    public $status = 'active';
 
     public $icon;
 

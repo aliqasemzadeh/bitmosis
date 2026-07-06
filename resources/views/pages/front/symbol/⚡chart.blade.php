@@ -22,7 +22,11 @@ new #[Layout('components.layouts.app')] class extends Component
 
     public function loadData()
     {
-        $records = Record::where('symbol', $this->symbol)->latest()->take(config('bitmosis.range_checker') * 72)->get();
+        $records = Record::where('symbol', $this->symbol)
+            ->where('created_at', '>=', Carbon::today())
+            ->latest()
+            ->take(config('bitmosis.range_checker') * 72)
+            ->get();
 
         $this->data = [];
         foreach ($records as $record) {
