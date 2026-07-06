@@ -38,7 +38,10 @@ new #[Layout('components.layouts.app')] class extends Component
 
     public function loadData()
     {
-        $records = Record::where('symbol', $this->symbol)->latest()->take(config('bitmosis.range_checker', 100))->get();
+        $records = Record::where('symbol', $this->symbol)
+            ->where('created_at', '>=', Carbon::now()->subHours(24))
+            ->latest()
+            ->get();
 
         $this->data = [];
         foreach ($records as $record) {

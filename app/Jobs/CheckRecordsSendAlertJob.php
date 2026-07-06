@@ -85,12 +85,12 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $isMin = true;
         }
 
-        // Trend detection for the last 15 records
-        $recentRecords = $records->take(15);
+        // Trend detection for the last 5 records
+        $recentRecords = $records->take(5);
         $isStrongFall = false;
         $isStrongRise = false;
 
-        if ($recentRecords->count() >= 15) {
+        if ($recentRecords->count() >= 5) {
             $isStrongRise = true;
             $isStrongFall = true;
 
@@ -132,6 +132,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
     {
         $openPosition = Position::where('symbol', $this->symbol)
             ->where('status', 'open')
+            ->with(['symbolRelation', 'openRecord'])
             ->first();
 
         if (!$openPosition) {
@@ -171,7 +172,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                    __('bitmosis.price') . ': ' . number_format((float)$record->price, 0, '.', '') . PHP_EOL .
                    __('bitmosis.profit') . ': ' . round($profit, 2) . '%';
             SendNotificationJob::dispatch($msg);
-        } elseif ($isStrongFall) {
+        } elseif ($isStrongFall || $openPosition->current_profit <= -5) {
             // Liquidation logic: price dropped significantly while holding
             $openPrice = $openPosition->openRecord->price;
             $closePrice = $record->price;

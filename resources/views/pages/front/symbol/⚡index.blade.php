@@ -14,6 +14,13 @@ new #[Layout('components.layouts.app')] class extends Component
         unset($this->symbols);
     }
 
+    public function delete(Symbol $symbol)
+    {
+        $symbol->delete();
+        $this->dispatch('front.symbol.index.render');
+        Flux::toast(__('bitmosis.delete_success'));
+    }
+
     #[Computed]
     public function symbols()
     {
@@ -68,15 +75,21 @@ new #[Layout('components.layouts.app')] class extends Component
                     <flux:table.cell>
                         <div class="flex gap-2">
                             <flux:tooltip content="{{ __('bitmosis.edit') }}">
-                                <flux:modal.trigger name="front.symbol.edit.modal" wire:click="$dispatch('front.symbol.edit.assign-data', { id: {{ $symbol->id }} })">
-                                    <flux:button variant="ghost" size="sm" icon="pencil" inset="top bottom" />
+                                <flux:modal.trigger name="front.symbol.edit.modal">
+                                    <flux:button size="xs" variant="primary" color="blue" icon="pencil" icon:variant="outline" wire:click="$dispatch('front.symbol.edit.assign-data', { id: {{ $symbol->id }} })" />
                                 </flux:modal.trigger>
                             </flux:tooltip>
+
                             <flux:tooltip content="{{ __('bitmosis.records') }}">
-                                <flux:button variant="ghost" href="{{ route('symbol.records', [$symbol->symbol]) }}" size="sm" icon="rows-4" inset="top bottom" />
+                                <flux:button size="xs" variant="primary" color="emerald" icon="rows-4" icon:variant="outline" href="{{ route('symbol.records', [$symbol->symbol]) }}" />
                             </flux:tooltip>
+
                             <flux:tooltip content="{{ __('bitmosis.chart') }}">
-                                <flux:button variant="ghost" href="{{ route('symbol.chart', [$symbol->symbol]) }}" size="sm" icon="chart-bar" inset="top bottom" />
+                                <flux:button size="xs" variant="primary" color="sky" icon="chart-bar" icon:variant="outline" href="{{ route('symbol.chart', [$symbol->symbol]) }}" />
+                            </flux:tooltip>
+
+                            <flux:tooltip content="{{ __('bitmosis.delete') }}">
+                                <flux:button size="xs" variant="primary" color="red" icon="trash" icon:variant="outline" wire:click="delete({{ $symbol->id }})" wire:confirm="{{ __('bitmosis.are_you_sure') }}" />
                             </flux:tooltip>
                         </div>
                     </flux:table.cell>
