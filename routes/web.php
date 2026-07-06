@@ -1,27 +1,22 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
-use Livewire\Volt\Volt;
-
 
 Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/index');
 
-    Route::get('/settings/index', \App\Livewire\Front\Setting\Index::class)->name('settings.index');
-    Volt::route('settings/profile', 'settings.profile')->name('settings.profile');
-    Volt::route('settings/password', 'settings.password')->name('settings.password');
-    Volt::route('settings/appearance', 'settings.appearance')->name('settings.appearance');
+    Route::livewire('/settings/index', 'pages::front.setting.index')->name('settings.index');
+    Route::livewire('/settings/profile', 'pages::settings.profile')->name('settings.profile');
+    Route::livewire('/settings/password', 'pages::settings.password')->name('settings.password');
+    Route::livewire('/settings/appearance', 'pages::settings.appearance')->name('settings.appearance');
 
-
-    Route::get('/', \App\Livewire\Front\Dashboard\Index::class)->name('home');
-    Route::get('/dashboard', \App\Livewire\Front\Dashboard\Index::class)->name('dashboard');
-    Route::get('/dashboard/index', \App\Livewire\Front\Dashboard\Index::class)->name('dashboard.index');
-    Route::get('/symbol/index', \App\Livewire\Front\Symbol\Index::class)->name('symbol.index');
-    Route::get('/symbol/records/{symbol?}', \App\Livewire\Front\Symbol\Records::class)->name('symbol.records');
-    Route::get('/symbol/chart/{symbol}', \App\Livewire\Front\Symbol\Chart::class)->name('symbol.chart');
-    Route::get('/position/index', \App\Livewire\Front\Position\Index::class)->name('position.index');
-
-
+    Route::livewire('/', 'pages::front.dashboard.index')->name('home');
+    Route::livewire('/dashboard', 'pages::front.dashboard.index')->name('dashboard');
+    Route::livewire('/dashboard/index', 'pages::front.dashboard.index')->name('dashboard.index');
+    Route::livewire('/symbol/index', 'pages::front.symbol.index')->name('symbol.index');
+    Route::livewire('/symbol/records/{symbol?}', 'pages::front.symbol.records')->name('symbol.records');
+    Route::livewire('/symbol/chart/{symbol}', 'pages::front.symbol.chart')->name('symbol.chart');
+    Route::livewire('/position/index', 'pages::front.position.index')->name('position.index');
 });
 
 require __DIR__.'/auth.php';
