@@ -12,6 +12,8 @@ new #[Layout('components.layouts.app')] class extends Component
 {
     use WithPagination;
 
+    public $search = '';
+
     public $sortBy = 'created_at';
 
     public $sortDirection = 'desc';
@@ -19,7 +21,7 @@ new #[Layout('components.layouts.app')] class extends Component
     #[On('refresh-data')]
     public function refreshData()
     {
-        // Refresh the component
+        $this->resetPage();
     }
 
     public function delete(Position $position)
@@ -44,6 +46,7 @@ new #[Layout('components.layouts.app')] class extends Component
     {
         return Position::query()
             ->with(['symbolRelation', 'openRecord', 'closeRecord', 'liquidatedRecord'])
+            ->when($this->search, fn ($query) => $query->where('symbol', 'like', '%' . $this->search . '%'))
             ->tap(fn ($query) => $this->sortBy ? $query->orderBy($this->sortBy, $this->sortDirection) : $query)
             ->paginate(config('bitmosis.per_page', 10));
     }
@@ -71,8 +74,18 @@ new #[Layout('components.layouts.app')] class extends Component
         </flux:breadcrumbs>
 
         <div class="relative w-full">
-            <flux:heading size="xl" level="1">{{ __('bitmosis.positions') }}</flux:heading>
-            <flux:subheading size="lg" class="mb-6">{{ __('bitmosis.view_manage_positions') }}</flux:subheading>
+            <div class="flex items-center justify-between">
+                <div>
+                    <flux:heading size="xl" level="1">{{ __('bitmosis.positions') }}</flux:heading>
+                    <flux:subheading size="lg" class="mb-6">{{ __('bitmosis.view_manage_positions') }}</flux:subheading>
+                </div>
+
+                <flux:modal.trigger name="position-create-modal">
+                    <flux:button variant="primary" color="teal" icon="plus">
+                        {{ __('bitmosis.create_position') }}
+                    </flux:button>
+                </flux:modal.trigger>
+            </div>
             <flux:separator variant="subtle" />
         </div>
     </div>
@@ -95,6 +108,10 @@ new #[Layout('components.layouts.app')] class extends Component
             <div class="text-2xl font-bold text-blue-600">{{ $this->stats['open'] }}</div>
         </flux:card>
     </div>
+
+    <flux:card class="mb-6">
+        <flux:input wire:model.live.debounce.300ms="search" icon="search" placeholder="{{ __('bitmosis.search_symbol') }}..." />
+    </flux:card>
 
     <flux:table :paginate="$this->positions">
         <flux:table.columns>
@@ -164,6 +181,10 @@ new #[Layout('components.layouts.app')] class extends Component
 
                     <flux:table.cell align="end">
                         <div class="flex justify-end gap-2">
+                            <flux:tooltip content="{{ __('bitmosis.edit') }}">
+                                <flux:button size="xs" variant="primary" color="blue" icon="pencil" icon:variant="outline" wire:click="$dispatch('panels.administrator.position.edit.assign-data', { position: {{ $position->id }} })" />
+                            </flux:tooltip>
+
                             <flux:tooltip content="{{ __('bitmosis.delete') }}">
                                 <flux:button size="xs" variant="primary" color="red" icon="trash" icon:variant="outline" wire:click="delete({{ $position->id }})" wire:confirm="{{ __('bitmosis.are_you_sure') }}" />
                             </flux:tooltip>
@@ -173,4 +194,7 @@ new #[Layout('components.layouts.app')] class extends Component
             @endforeach
         </flux:table.rows>
     </flux:table>
+
+    <livewire:position.create />
+    <livewire:position.edit />
 </div>

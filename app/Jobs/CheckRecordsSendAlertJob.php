@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Jobs\SendNotificationJob;
 use App\Models\Position;
 use App\Models\Record;
+use App\Models\Symbol;
 use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -152,9 +153,32 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         }
 
         // If we have an open position, check for sell or liquidation
+        $openPrice = (float) $openPosition->openRecord->price;
+        $currentPrice = (float) $record->price;
+
+        if ($currentPrice <= $openPrice) {
+            $profit = 0;
+            if ($openPrice > 0) {
+                $profit = (($currentPrice - $openPrice) / $openPrice) * 100;
+            }
+
+            $openPosition->update([
+                'status'          => 'close',
+                'close_record_id' => $record->id,
+                'profit'          => $profit,
+            ]);
+            Log::info("Position closed (Price <= OpenPrice) for {$this->symbol} at record {$record->id}. Profit: {$profit}%");
+
+            $msg = __('bitmosis.position_closed') . ': ' . $this->symbol . PHP_EOL .
+                   __('bitmosis.price') . ': ' . number_format($currentPrice, 0, '.', '') . PHP_EOL .
+                   __('bitmosis.profit') . ': ' . round($profit, 2) . '%';
+            SendNotificationJob::dispatch($msg);
+
+            return;
+        }
+
         if (in_array('sell', $signals)) {
-            $openPrice = $openPosition->openRecord->price;
-            $closePrice = $record->price;
+            $closePrice = $currentPrice;
 
             $profit = 0;
             if ($openPrice > 0) {
@@ -169,13 +193,12 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             Log::info("Position closed for {$this->symbol} at record {$record->id}. Profit: {$profit}%");
 
             $msg = __('bitmosis.position_closed') . ': ' . $this->symbol . PHP_EOL .
-                   __('bitmosis.price') . ': ' . number_format((float)$record->price, 0, '.', '') . PHP_EOL .
+                   __('bitmosis.price') . ': ' . number_format($currentPrice, 0, '.', '') . PHP_EOL .
                    __('bitmosis.profit') . ': ' . round($profit, 2) . '%';
             SendNotificationJob::dispatch($msg);
         } elseif ($isStrongFall || $openPosition->current_profit <= -5) {
             // Liquidation logic: price dropped significantly while holding
-            $openPrice = $openPosition->openRecord->price;
-            $closePrice = $record->price;
+            $closePrice = $currentPrice;
 
             $profit = 0;
             if ($openPrice > 0) {
@@ -190,7 +213,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             Log::info("Position liquidated for {$this->symbol} at record {$record->id}. Loss: {$profit}%");
 
             $msg = __('bitmosis.position_liquidated') . ': ' . $this->symbol . PHP_EOL .
-                   __('bitmosis.price') . ': ' . number_format((float)$record->price, 0, '.', '') . PHP_EOL .
+                   __('bitmosis.price') . ': ' . number_format($currentPrice, 0, '.', '') . PHP_EOL .
                    __('bitmosis.profit') . ': ' . round($profit, 2) . '%';
             SendNotificationJob::dispatch($msg);
         }
