@@ -5,9 +5,12 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 new #[Layout('components.layouts.app')] class extends Component
 {
+    use WithPagination;
+
     #[On('front.symbol.index.render')]
     public function refreshData()
     {
@@ -24,7 +27,7 @@ new #[Layout('components.layouts.app')] class extends Component
     #[Computed]
     public function symbols()
     {
-        return Symbol::orderBy('row_number')->get();
+        return Symbol::orderBy('row_number')->paginate(config('bitmosis.per_page'));
     }
 };
 ?>
@@ -53,7 +56,7 @@ new #[Layout('components.layouts.app')] class extends Component
     </div>
     <livewire:symbol.create />
     <livewire:symbol.edit />
-    <flux:table>
+    <flux:table :paginate="$this->symbols">
         <flux:table.columns>
             <flux:table.column>{{ __('Title') }}</flux:table.column>
             <flux:table.column>{{ __('Code') }}</flux:table.column>

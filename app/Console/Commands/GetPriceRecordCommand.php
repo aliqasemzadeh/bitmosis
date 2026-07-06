@@ -5,25 +5,15 @@ namespace App\Console\Commands;
 use App\Jobs\GetPriceRecordJob;
 use App\Models\Symbol;
 use App\Traits\SetsFaLocale;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Signature('app:get-price-record-command')]
+#[Description('Get price records for all symbols')]
 class GetPriceRecordCommand extends Command
 {
     use SetsFaLocale;
-
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:get-price-record-command';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Get price records for all symbols';
 
     /**
      * Execute the console command.

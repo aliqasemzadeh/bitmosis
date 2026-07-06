@@ -48,7 +48,7 @@ new #[Layout('components.layouts.app')] class extends Component
             ->with(['symbolRelation', 'openRecord', 'closeRecord', 'liquidatedRecord'])
             ->when($this->search, fn ($query) => $query->where('symbol', 'like', '%' . $this->search . '%'))
             ->tap(fn ($query) => $this->sortBy ? $query->orderBy($this->sortBy, $this->sortDirection) : $query)
-            ->paginate(config('bitmosis.per_page', 10));
+            ->paginate(config('bitmosis.per_page'));
     }
 
     #[Computed]

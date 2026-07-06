@@ -62,7 +62,7 @@ new #[Layout('components.layouts.app')] class extends Component
             $query->where('created_at', '<=', $to);
         }
 
-        return $query->latest()->paginate(20);
+        return $query->latest()->paginate(config('bitmosis.per_page'));
     }
 };
 ?>

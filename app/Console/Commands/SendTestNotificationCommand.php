@@ -4,25 +4,15 @@ namespace App\Console\Commands;
 
 use App\Jobs\SendNotificationJob;
 use App\Traits\SetsFaLocale;
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
+#[Signature('app:send-test-notification {message=Test Message}')]
+#[Description('Send a test notification through all active channels')]
 class SendTestNotificationCommand extends Command
 {
     use SetsFaLocale;
-
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
-    protected $signature = 'app:send-test-notification {message=Test Message}';
-
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Send a test notification through all active channels';
 
     /**
      * Execute the console command.
@@ -49,11 +39,11 @@ class SendTestNotificationCommand extends Command
 
             if ($type === 'max') {
                 $maxPrice = \App\Models\Record::where('symbol', $symbol)->max('price');
-                $maxPrice = number_format((float)$maxPrice, 0, '.', '');
+                $maxPrice = $this->faNum(number_format((float)$maxPrice, 0, '.', ''));
                 $message = __('bitmosis.max_price') . " {$symbol}: {$maxPrice}";
             } elseif ($type === 'min') {
                 $minPrice = \App\Models\Record::where('symbol', $symbol)->min('price');
-                $minPrice = number_format((float)$minPrice, 0, '.', '');
+                $minPrice = $this->faNum(number_format((float)$minPrice, 0, '.', ''));
                 $message = __('bitmosis.min_price') . " {$symbol}: {$minPrice}";
             }
         } elseif (trim(strtoupper($message)) === 'BTC') {
@@ -62,9 +52,9 @@ class SendTestNotificationCommand extends Command
             $minPrice = \App\Models\Record::where('symbol', $symbol)->min('price');
             $lastPrice = \App\Models\Record::where('symbol', $symbol)->latest()->value('price');
 
-            $maxPrice = number_format((float)$maxPrice, 0, '.', '');
-            $minPrice = number_format((float)$minPrice, 0, '.', '');
-            $lastPrice = number_format((float)$lastPrice, 0, '.', '');
+            $maxPrice = $this->faNum(number_format((float)$maxPrice, 0, '.', ''));
+            $minPrice = $this->faNum(number_format((float)$minPrice, 0, '.', ''));
+            $lastPrice = $this->faNum(number_format((float)$lastPrice, 0, '.', ''));
 
             $message = __('bitmosis.price') . " {$symbol}: {$lastPrice}\n" . __('bitmosis.max') . ": {$maxPrice}\n" . __('bitmosis.min') . ": {$minPrice}";
         }
@@ -98,7 +88,7 @@ class SendTestNotificationCommand extends Command
         $min = $records->min('price');
 
         // Formatting
-        $formattedPrice = number_format((float)$record->price, 0, '.', '');
+        $formattedPrice = $this->faNum(number_format((float)$record->price, 0, '.', ''));
 
         if ($type === 'min') {
             $fullMessage = __('bitmosis.alert') . ': ' . $symbol . PHP_EOL .
