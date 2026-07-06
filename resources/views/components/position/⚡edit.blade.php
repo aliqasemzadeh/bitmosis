@@ -15,11 +15,59 @@ new class extends Component
     public $openRecordSearch = '';
     public $closeRecordSearch = '';
     public $liquidatedRecordSearch = '';
+    public $selectedOpenRecordLabel = '';
+    public $selectedCloseRecordLabel = '';
+    public $selectedLiquidatedRecordLabel = '';
+
+    public function updatedFormOpenRecordId($value)
+    {
+        if ($value) {
+            $record = Record::find($value);
+            $this->selectedOpenRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
+        } else {
+            $this->selectedOpenRecordLabel = '';
+        }
+    }
+
+    public function updatedFormCloseRecordId($value)
+    {
+        if ($value) {
+            $record = Record::find($value);
+            $this->selectedCloseRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
+        } else {
+            $this->selectedCloseRecordLabel = '';
+        }
+    }
+
+    public function updatedFormLiquidatedRecordId($value)
+    {
+        if ($value) {
+            $record = Record::find($value);
+            $this->selectedLiquidatedRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
+        } else {
+            $this->selectedLiquidatedRecordLabel = '';
+        }
+    }
 
     #[On('panels.administrator.position.edit.assign-data')]
     public function assignData(Position $position)
     {
         $this->form->setPosition($position);
+
+        if ($this->form->open_record_id) {
+            $record = Record::find($this->form->open_record_id);
+            $this->selectedOpenRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
+        }
+
+        if ($this->form->close_record_id) {
+            $record = Record::find($this->form->close_record_id);
+            $this->selectedCloseRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
+        }
+
+        if ($this->form->liquidated_record_id) {
+            $record = Record::find($this->form->liquidated_record_id);
+            $this->selectedLiquidatedRecordLabel = $record ? $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')' : '';
+        }
 
         Flux::modal('position-edit-modal')->show();
     }
@@ -139,7 +187,7 @@ new class extends Component
         </flux:field>
 
         <flux:field>
-            <flux:select wire:model="form.open_record_id" label="{{ __('bitmosis.open_record') }}" variant="combobox" :filter="false">
+            <flux:select wire:model.live="form.open_record_id" label="{{ __('bitmosis.open_record') }}" variant="combobox" :filter="false" :selected-label="$selectedOpenRecordLabel">
                 <x-slot name="input">
                     <flux:select.input wire:model.live.debounce.300ms="openRecordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
                 </x-slot>
@@ -152,7 +200,7 @@ new class extends Component
         </flux:field>
 
         <flux:field>
-            <flux:select wire:model="form.close_record_id" label="{{ __('bitmosis.close_record') }}" variant="combobox" :filter="false">
+            <flux:select wire:model.live="form.close_record_id" label="{{ __('bitmosis.close_record') }}" variant="combobox" :filter="false" :selected-label="$selectedCloseRecordLabel">
                 <x-slot name="input">
                     <flux:select.input wire:model.live.debounce.300ms="closeRecordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
                 </x-slot>
@@ -166,7 +214,7 @@ new class extends Component
         </flux:field>
 
         <flux:field>
-            <flux:select wire:model="form.liquidated_record_id" label="{{ __('bitmosis.liquidated_record') }}" variant="combobox" :filter="false">
+            <flux:select wire:model.live="form.liquidated_record_id" label="{{ __('bitmosis.liquidated_record') }}" variant="combobox" :filter="false" :selected-label="$selectedLiquidatedRecordLabel">
                 <x-slot name="input">
                     <flux:select.input wire:model.live.debounce.300ms="liquidatedRecordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
                 </x-slot>
