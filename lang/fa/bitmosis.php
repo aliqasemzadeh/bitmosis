@@ -76,4 +76,5 @@ return [
     'from_time' => 'از زمان',
     'to_date' => 'تا تاریخ',
     'to_time' => 'تا زمان',
+    'filter' => 'فیلتر',
 ];

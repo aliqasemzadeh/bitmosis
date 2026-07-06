@@ -80,4 +80,5 @@ return [
     'from_time' => 'From Time',
     'to_date' => 'To Date',
     'to_time' => 'To Time',
+    'filter' => 'Filter',
 ];

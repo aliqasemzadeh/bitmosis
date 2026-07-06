@@ -37,11 +37,9 @@ new #[Layout('components.layouts.app')] class extends Component
         $this->resetPage();
     }
 
-    public function updated($propertyName)
+    public function filter()
     {
-        if (in_array($propertyName, ['fromDate', 'fromTime', 'toDate', 'toTime'])) {
-            $this->resetPage();
-        }
+        $this->resetPage();
     }
 
     public function delete(Position $position)
@@ -159,26 +157,30 @@ new #[Layout('components.layouts.app')] class extends Component
     </div>
 
     <flux:card class="mb-6">
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
             <flux:field>
                 <flux:label>{{ __('bitmosis.from_date') }}</flux:label>
-                <flux:date-picker wire:model.live="fromDate" selectable-header />
+                <flux:date-picker wire:model="fromDate" selectable-header />
             </flux:field>
 
             <flux:field>
                 <flux:label>{{ __('bitmosis.from_time') }}</flux:label>
-                <flux:time-picker wire:model.live="fromTime" selectable-header />
+                <flux:time-picker wire:model="fromTime" selectable-header />
             </flux:field>
 
             <flux:field>
                 <flux:label>{{ __('bitmosis.to_date') }}</flux:label>
-                <flux:date-picker wire:model.live="toDate" selectable-header />
+                <flux:date-picker wire:model="toDate" selectable-header />
             </flux:field>
 
             <flux:field>
                 <flux:label>{{ __('bitmosis.to_time') }}</flux:label>
-                <flux:time-picker wire:model.live="toTime" selectable-header />
+                <flux:time-picker wire:model="toTime" selectable-header />
             </flux:field>
+
+            <flux:button variant="primary" color="teal" icon="funnel" wire:click="filter" class="w-full">
+                {{ __('bitmosis.filter') }}
+            </flux:button>
         </div>
     </flux:card>
 
