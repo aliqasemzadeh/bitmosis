@@ -154,31 +154,15 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             sort($signals);
             $currentSignalsKey = implode(',', array_unique($signals));
             $cacheKey = "last_alert_{$this->symbol}";
-            $lastAlert = Cache::get($cacheKey);
+            $lastAlertTime = Cache::get($cacheKey . "_time");
 
-            if ($lastAlert) {
-                $lastPrice = $lastAlert['price'];
-                $lastSignalsKey = $lastAlert['signals'];
-                $suppressionCount = $lastAlert['suppression_count'] ?? 0;
-
-                // Check if price change is less than 1%
-                $priceDiff = abs($record->price - $lastPrice);
-                $percentChange = ($priceDiff / $lastPrice) * 100;
-
-                if ($currentSignalsKey === $lastSignalsKey && $percentChange < 1 && $suppressionCount < 5) {
-                    $lastAlert['suppression_count'] = $suppressionCount + 1;
-                    Cache::put($cacheKey, $lastAlert, now()->addDays(1));
-                    Log::info("Alert suppressed for {$this->symbol}. Signals: {$currentSignalsKey}, Change: {$percentChange}%, Count: " . ($suppressionCount + 1));
-                    return;
-                }
+            if ($lastAlertTime && now()->diffInMinutes($lastAlertTime) < 60) {
+                Log::info("Alert suppressed for {$this->symbol} due to 1-hour throttle. Signals: {$currentSignalsKey}");
+                return;
             }
 
-            // If we are here, we send the alert and reset/update the cache
-            Cache::put($cacheKey, [
-                'price' => $record->price,
-                'signals' => $currentSignalsKey,
-                'suppression_count' => 0,
-            ], now()->addDays(1));
+            // If we are here, we send the alert and update the cache time
+            Cache::put($cacheKey . "_time", now(), now()->addHours(24));
 
             SendNotificationJob::dispatch($message);
         }
@@ -200,6 +184,10 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                     'open_record_id' => $record->id,
                 ]);
                 Log::info("Position opened for {$this->symbol} at record {$record->id}");
+
+                $msg = __('bitmosis.position_opened') . ': ' . $this->symbol . PHP_EOL .
+                       __('bitmosis.price') . ': ' . number_format((float)$record->price, 0, '.', '');
+                SendNotificationJob::dispatch($msg);
             }
             return;
         }
@@ -220,6 +208,11 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 'profit'          => $profit,
             ]);
             Log::info("Position closed for {$this->symbol} at record {$record->id}. Profit: {$profit}%");
+
+            $msg = __('bitmosis.position_closed') . ': ' . $this->symbol . PHP_EOL .
+                   __('bitmosis.price') . ': ' . number_format((float)$record->price, 0, '.', '') . PHP_EOL .
+                   __('bitmosis.profit') . ': ' . round($profit, 2) . '%';
+            SendNotificationJob::dispatch($msg);
         } elseif ($isStrongFall) {
             // Liquidation logic: price dropped significantly while holding
             $openPrice = $openPosition->openRecord->price;
@@ -236,6 +229,11 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 'profit'                => $profit,
             ]);
             Log::info("Position liquidated for {$this->symbol} at record {$record->id}. Loss: {$profit}%");
+
+            $msg = __('bitmosis.position_liquidated') . ': ' . $this->symbol . PHP_EOL .
+                   __('bitmosis.price') . ': ' . number_format((float)$record->price, 0, '.', '') . PHP_EOL .
+                   __('bitmosis.profit') . ': ' . round($profit, 2) . '%';
+            SendNotificationJob::dispatch($msg);
         }
     }
 }

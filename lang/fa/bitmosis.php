@@ -13,5 +13,9 @@ return [
     'strong_fall' => 'نزول شدید',
     'average' => 'میانگین',
     'below_average' => 'قیمت کمتر از میانگین بازه ۲۴ ساعته',
+    'position_opened' => 'پوزیشن باز شد',
+    'position_closed' => 'پوزیشن بسته شد',
+    'position_liquidated' => 'پوزیشن لیکویید شد',
+    'profit' => 'سود',
 
 ];
