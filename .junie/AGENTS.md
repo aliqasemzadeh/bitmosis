@@ -195,3 +195,6 @@ try Fillable instead of $fillable array.
     <flux:breadcrumbs.item>Post</flux:breadcrumbs.item>
 </flux:breadcrumbs>
 56-use <x-slot name="title">page title - config('app.name')</x-slot>page title is page title - config('app.name')
+57-Laravel 13 in command #[Signature('')]
+use Illuminate\Console\Attributes\Description;
+use Illuminate\Console\Attributes\Signature;
