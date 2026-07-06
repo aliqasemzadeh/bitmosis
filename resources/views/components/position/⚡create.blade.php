@@ -10,7 +10,9 @@ use Livewire\Component;
 new class extends Component
 {
     public PositionForm $form;
-    public $recordSearch = '';
+    public $openRecordSearch = '';
+    public $closeRecordSearch = '';
+    public $liquidatedRecordSearch = '';
 
     public function save()
     {
@@ -34,7 +36,7 @@ new class extends Component
     }
 
     #[Computed]
-    public function records()
+    public function openRecords()
     {
         if (! $this->form->symbol) {
             return [];
@@ -42,10 +44,54 @@ new class extends Component
 
         return Record::query()
             ->where('symbol', $this->form->symbol)
-            ->when($this->recordSearch, function ($query) {
+            ->when($this->openRecordSearch, function ($query) {
                 $query->where(function ($q) {
-                    $q->where('price', 'like', '%' . $this->recordSearch . '%')
-                      ->orWhere('created_at', 'like', '%' . $this->recordSearch . '%');
+                    $q->where('price', 'like', '%' . $this->openRecordSearch . '%')
+                      ->orWhere('created_at', 'like', '%' . $this->openRecordSearch . '%');
+                });
+            })
+            ->latest()
+            ->limit(100)
+            ->get()
+            ->map(fn ($record) => ['value' => $record->id, 'label' => $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')'])
+            ->toArray();
+    }
+
+    #[Computed]
+    public function closeRecords()
+    {
+        if (! $this->form->symbol) {
+            return [];
+        }
+
+        return Record::query()
+            ->where('symbol', $this->form->symbol)
+            ->when($this->closeRecordSearch, function ($query) {
+                $query->where(function ($q) {
+                    $q->where('price', 'like', '%' . $this->closeRecordSearch . '%')
+                      ->orWhere('created_at', 'like', '%' . $this->closeRecordSearch . '%');
+                });
+            })
+            ->latest()
+            ->limit(100)
+            ->get()
+            ->map(fn ($record) => ['value' => $record->id, 'label' => $record->price . ' (' . $record->created_at->format('Y-m-d H:i') . ')'])
+            ->toArray();
+    }
+
+    #[Computed]
+    public function liquidatedRecords()
+    {
+        if (! $this->form->symbol) {
+            return [];
+        }
+
+        return Record::query()
+            ->where('symbol', $this->form->symbol)
+            ->when($this->liquidatedRecordSearch, function ($query) {
+                $query->where(function ($q) {
+                    $q->where('price', 'like', '%' . $this->liquidatedRecordSearch . '%')
+                      ->orWhere('created_at', 'like', '%' . $this->liquidatedRecordSearch . '%');
                 });
             })
             ->latest()
@@ -85,10 +131,10 @@ new class extends Component
         <flux:field>
             <flux:select wire:model="form.open_record_id" label="{{ __('bitmosis.open_record') }}" variant="combobox" :filter="false">
                 <x-slot name="input">
-                    <flux:select.input wire:model.live.debounce.300ms="recordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
+                    <flux:select.input wire:model.live.debounce.300ms="openRecordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
                 </x-slot>
 
-                @foreach ($this->records as $record)
+                @foreach ($this->openRecords as $record)
                     <flux:select.option :value="$record['value']" wire:key="open-{{ $record['value'] }}">{{ $record['label'] }}</flux:select.option>
                 @endforeach
             </flux:select>
@@ -98,11 +144,11 @@ new class extends Component
         <flux:field>
             <flux:select wire:model="form.close_record_id" label="{{ __('bitmosis.close_record') }}" variant="combobox" :filter="false">
                 <x-slot name="input">
-                    <flux:select.input wire:model.live.debounce.300ms="recordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
+                    <flux:select.input wire:model.live.debounce.300ms="closeRecordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
                 </x-slot>
 
                 <flux:select.option value="">{{ __('bitmosis.none') }}</flux:select.option>
-                @foreach ($this->records as $record)
+                @foreach ($this->closeRecords as $record)
                     <flux:select.option :value="$record['value']" wire:key="close-{{ $record['value'] }}">{{ $record['label'] }}</flux:select.option>
                 @endforeach
             </flux:select>
@@ -112,11 +158,11 @@ new class extends Component
         <flux:field>
             <flux:select wire:model="form.liquidated_record_id" label="{{ __('bitmosis.liquidated_record') }}" variant="combobox" :filter="false">
                 <x-slot name="input">
-                    <flux:select.input wire:model.live.debounce.300ms="recordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
+                    <flux:select.input wire:model.live.debounce.300ms="liquidatedRecordSearch" placeholder="{{ __('bitmosis.search_record') }}..." />
                 </x-slot>
 
                 <flux:select.option value="">{{ __('bitmosis.none') }}</flux:select.option>
-                @foreach ($this->records as $record)
+                @foreach ($this->liquidatedRecords as $record)
                     <flux:select.option :value="$record['value']" wire:key="liq-{{ $record['value'] }}">{{ $record['label'] }}</flux:select.option>
                 @endforeach
             </flux:select>
