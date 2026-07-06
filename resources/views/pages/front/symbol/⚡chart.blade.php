@@ -43,12 +43,20 @@ new #[Layout('components.layouts.app')] class extends Component
 ?>
 
 <div>
-    <x-slot name="title">{{ __('Symbol') }} {{ $symbol }} - {{ config('app.name') }}</x-slot>
+    <x-slot name="title">{{ __('bitmosis.symbol_chart') }} - {{ config('app.name') }}</x-slot>
 
-    <div class="relative mb-6 w-full">
-        <flux:heading size="xl" level="1">{{ __('Symbol') }} : {{ $symbolModel->title }} - ( {{ $symbolModel->getLatestRecordWithCache() }} )</flux:heading>
-        <flux:subheading size="lg" class="mb-6">{{ __('You are viewing data chart.') }}</flux:subheading>
-        <flux:separator variant="subtle" />
+    <div class="space-y-6">
+        <flux:breadcrumbs>
+            <flux:breadcrumbs.item href="{{ route('home') }}" icon="home" />
+            <flux:breadcrumbs.item href="{{ route('symbol.index') }}">{{ __('bitmosis.symbols') }}</flux:breadcrumbs.item>
+            <flux:breadcrumbs.item>{{ __('bitmosis.symbol_chart') }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
+
+        <div class="relative w-full">
+            <flux:heading size="xl" level="1">{{ __('bitmosis.symbol') }} : {{ $symbolModel->title }} - ( {{ $symbolModel->getLatestRecordWithCache() }} )</flux:heading>
+            <flux:subheading size="lg" class="mb-6">{{ __('You are viewing data chart.') }}</flux:subheading>
+            <flux:separator variant="subtle" />
+        </div>
     </div>
 
     <flux:chart wire:model="data" class="aspect-3/1" wire:poll.60s="loadData">

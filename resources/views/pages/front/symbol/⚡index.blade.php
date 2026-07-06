@@ -30,19 +30,26 @@ new #[Layout('components.layouts.app')] class extends Component
 ?>
 
 <div>
-    <x-slot name="title">{{ __('Symbols') }} - {{ config('app.name') }}</x-slot>
+    <x-slot name="title">{{ __('bitmosis.symbols') }} - {{ config('app.name') }}</x-slot>
 
-    <div class="relative mb-6 w-full">
-        <div class="flex justify-between items-center">
-            <div>
-                <flux:heading size="xl" level="1">{{ __('Symbols') }}</flux:heading>
-                <flux:subheading size="lg" class="mb-6">{{ __('Manage your trading symbols and assets.') }}</flux:subheading>
+    <div class="space-y-6">
+        <flux:breadcrumbs>
+            <flux:breadcrumbs.item href="{{ route('home') }}" icon="home" />
+            <flux:breadcrumbs.item>{{ __('bitmosis.symbols') }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
+
+        <div class="relative w-full">
+            <div class="flex justify-between items-center">
+                <div>
+                    <flux:heading size="xl" level="1">{{ __('bitmosis.symbols') }}</flux:heading>
+                    <flux:subheading size="lg" class="mb-6">{{ __('Manage your trading symbols and assets.') }}</flux:subheading>
+                </div>
+                <flux:modal.trigger name="front.symbol.create.modal">
+                    <flux:button variant="primary">{{ __('Create Symbol') }}</flux:button>
+                </flux:modal.trigger>
             </div>
-            <flux:modal.trigger name="front.symbol.create.modal">
-                <flux:button variant="primary">{{ __('Create Symbol') }}</flux:button>
-            </flux:modal.trigger>
+            <flux:separator variant="subtle" />
         </div>
-        <flux:separator variant="subtle" />
     </div>
     <livewire:symbol.create />
     <livewire:symbol.edit />

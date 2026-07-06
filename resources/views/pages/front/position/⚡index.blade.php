@@ -64,10 +64,17 @@ new #[Layout('components.layouts.app')] class extends Component
 <div class="p-6" wire:poll.10s>
     <x-slot name="title">{{ __('bitmosis.positions') }} - {{ config('app.name') }}</x-slot>
 
-    <div class="relative mb-6 w-full">
-        <flux:heading size="xl" level="1">{{ __('bitmosis.positions') }}</flux:heading>
-        <flux:subheading size="lg" class="mb-6">{{ __('bitmosis.view_manage_positions') }}</flux:subheading>
-        <flux:separator variant="subtle" />
+    <div class="space-y-6">
+        <flux:breadcrumbs>
+            <flux:breadcrumbs.item href="{{ route('home') }}" icon="home" />
+            <flux:breadcrumbs.item>{{ __('bitmosis.positions') }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
+
+        <div class="relative w-full">
+            <flux:heading size="xl" level="1">{{ __('bitmosis.positions') }}</flux:heading>
+            <flux:subheading size="lg" class="mb-6">{{ __('bitmosis.view_manage_positions') }}</flux:subheading>
+            <flux:separator variant="subtle" />
+        </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">

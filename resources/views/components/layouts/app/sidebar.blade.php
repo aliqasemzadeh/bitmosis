@@ -14,17 +14,17 @@
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('lms.platform')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('lms.dashboard') }}</flux:sidebar.item>
-                    <flux:sidebar.item icon="layout-grid" :href="route('symbol.index')" :current="request()->routeIs('symbol.index')" wire:navigate>{{ __('lms.symbols') }}</flux:sidebar.item>
-                    <flux:sidebar.item icon="briefcase" :href="route('position.index')" :current="request()->routeIs('position.index')" wire:navigate>{{ __('lms.positions') }}</flux:sidebar.item>
+                <flux:sidebar.group :heading="__('bitmosis.platform')" class="grid">
+                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>{{ __('bitmosis.dashboard') }}</flux:sidebar.item>
+                    <flux:sidebar.item icon="layout-grid" :href="route('symbol.index')" :current="request()->routeIs('symbol.index')" wire:navigate>{{ __('bitmosis.symbols') }}</flux:sidebar.item>
+                    <flux:sidebar.item icon="briefcase" :href="route('position.index')" :current="request()->routeIs('position.index')" wire:navigate>{{ __('bitmosis.positions') }}</flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
             <flux:sidebar.spacer />
 
             <flux:sidebar.nav>
-                <flux:sidebar.item icon="settings" :href="route('settings.index')" :current="request()->routeIs('settings.*')" wire:navigate>{{ __('lms.settings') }}</flux:sidebar.item>
+                <flux:sidebar.item icon="settings" :href="route('settings.index')" :current="request()->routeIs('settings.*')" wire:navigate>{{ __('bitmosis.settings') }}</flux:sidebar.item>
             </flux:sidebar.nav>
 
             @auth

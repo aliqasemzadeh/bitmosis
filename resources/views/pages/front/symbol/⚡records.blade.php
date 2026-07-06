@@ -68,17 +68,25 @@ new #[Layout('components.layouts.app')] class extends Component
 ?>
 
 <div class="p-6">
-    <x-slot name="title">{{ __('Symbol Records') }} - {{ config('app.name') }}</x-slot>
+    <x-slot name="title">{{ __('bitmosis.symbol_records') }} - {{ config('app.name') }}</x-slot>
 
-    <div class="relative mb-6 w-full">
-        <div class="flex justify-between items-center">
-            <div>
-                <flux:heading size="xl" level="1">{{ __('Symbol Records') }}: {{ $symbolModel->title }} ({{ $symbolModel->symbol }})</flux:heading>
-                <flux:subheading size="lg" class="mb-6">{{ __('View historical price records for this symbol.') }}</flux:subheading>
+    <div class="space-y-6">
+        <flux:breadcrumbs>
+            <flux:breadcrumbs.item href="{{ route('home') }}" icon="home" />
+            <flux:breadcrumbs.item href="{{ route('symbol.index') }}">{{ __('bitmosis.symbols') }}</flux:breadcrumbs.item>
+            <flux:breadcrumbs.item>{{ __('bitmosis.symbol_records') }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
+
+        <div class="relative w-full">
+            <div class="flex justify-between items-center">
+                <div>
+                    <flux:heading size="xl" level="1">{{ __('bitmosis.symbol_records') }}: {{ $symbolModel->title }} ({{ $symbolModel->symbol }})</flux:heading>
+                    <flux:subheading size="lg" class="mb-6">{{ __('View historical price records for this symbol.') }}</flux:subheading>
+                </div>
+                <flux:button variant="ghost" icon="chevron-left" href="{{ route('symbol.index') }}">{{ __('Back to Symbols') }}</flux:button>
             </div>
-            <flux:button variant="ghost" icon="chevron-left" href="{{ route('symbol.index') }}">{{ __('Back to Symbols') }}</flux:button>
+            <flux:separator variant="subtle" />
         </div>
-        <flux:separator variant="subtle" />
     </div>
 
     <flux:card class="mb-6">

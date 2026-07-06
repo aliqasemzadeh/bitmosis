@@ -59,10 +59,17 @@ new #[Layout('components.layouts.app')] class extends Component
 <div>
     <x-slot name="title">{{ __('bitmosis.dashboard') }} - {{ config('app.name') }}</x-slot>
 
-    <div class="relative mb-6 w-full">
-        <flux:heading size="xl" level="1">{{ __('Dashboard') }}</flux:heading>
-        <flux:subheading size="lg" class="mb-6">{{ __('Overview of your trading activity and market data.') }}</flux:subheading>
-        <flux:separator variant="subtle" />
+    <div class="space-y-6">
+        <flux:breadcrumbs>
+            <flux:breadcrumbs.item href="{{ route('home') }}" icon="home" />
+            <flux:breadcrumbs.item>{{ __('bitmosis.dashboard') }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
+
+        <div class="relative w-full">
+            <flux:heading size="xl" level="1">{{ __('bitmosis.dashboard') }}</flux:heading>
+            <flux:subheading size="lg" class="mb-6">{{ __('Overview of your trading activity and market data.') }}</flux:subheading>
+            <flux:separator variant="subtle" />
+        </div>
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
