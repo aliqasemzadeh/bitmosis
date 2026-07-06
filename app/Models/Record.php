@@ -5,15 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'symbol',
+    'price',
+])]
 class Record extends Model
 {
-    use SoftDeletes;
-
-    protected $fillable = [
-        'symbol',
-        'price',
-    ];
 
     protected $casts = [
         'price' => 'double',

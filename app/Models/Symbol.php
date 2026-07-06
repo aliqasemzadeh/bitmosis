@@ -7,20 +7,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\Cache;
 use App\Models\Record;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'title',
+    'symbol',
+    'description',
+    'row_number',
+    'icon',
+    'status',
+    'options',
+])]
 class Symbol extends Model
 {
-    use SoftDeletes;
-
-    protected $fillable = [
-        'title',
-        'symbol',
-        'description',
-        'row_number',
-        'icon',
-        'status',
-        'options',
-    ];
 
     protected $casts = [
         'options' => 'array',

@@ -44,7 +44,7 @@ class Index extends Component
     public function positions()
     {
         return Position::query()
-            ->with(['symbol', 'openRecord', 'closeRecord', 'liquidatedRecord'])
+            ->with(['symbolRelation', 'openRecord', 'closeRecord', 'liquidatedRecord'])
             ->tap(fn ($query) => $this->sortBy ? $query->orderBy($this->sortBy, $this->sortDirection) : $query)
             ->paginate(config('bitmosis.per_page', 10));
     }

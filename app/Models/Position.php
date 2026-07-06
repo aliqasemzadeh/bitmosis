@@ -3,20 +3,20 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 
+#[Fillable([
+    'symbol',
+    'status',
+    'open_record_id',
+    'close_record_id',
+    'liquidated_record_id',
+    'profit',
+])]
 class Position extends Model
 {
 
-    protected $fillable = [
-        'symbol',
-        'status',
-        'open_record_id',
-        'close_record_id',
-        'liquidated_record_id',
-        'profit',
-    ];
-
-    public function symbol()
+    public function symbolRelation()
     {
         return $this->belongsTo(Symbol::class, 'symbol', 'symbol');
     }
@@ -38,7 +38,7 @@ class Position extends Model
 
     public function getCurrentPriceAttribute()
     {
-        return $this->symbol?->getLatestRecordWithCache() ?? 0;
+        return $this->symbolRelation?->getLatestRecordWithCache() ?? 0;
     }
 
     public function getCurrentProfitAttribute()
