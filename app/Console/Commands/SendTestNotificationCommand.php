@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('app:send-test-notification {message=Test Message}')]
+#[Signature('app:send-test-notification-command {message=Test Message}')]
 #[Description('Send a test notification through all active channels')]
 class SendTestNotificationCommand extends Command
 {

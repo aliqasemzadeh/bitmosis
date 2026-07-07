@@ -9,7 +9,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('app:check {symbol?}')]
+#[Signature('app:check-records-send-alert-command {symbol?}')]
 #[Description('Check records and send alerts for symbols')]
 class CheckRecordsSendAlertCommand extends Command
 {
