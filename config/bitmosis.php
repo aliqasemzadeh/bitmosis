@@ -15,4 +15,17 @@ return [
         'enabled' => env('PRICE_PROXY_ENABLED', false),
     ],
     'per_page' => 10,
+
+    // Position management
+    // How many consecutive rising candles after a dip to confirm a buy reversal
+    'confirmation_candles' => env('CONFIRMATION_CANDLES', 2),
+
+    // Take profit: close position when profit reaches this percentage
+    'profit_target' => env('PROFIT_TARGET', 1.0),
+
+    // Trailing stop: disabled (set to 0 to skip trailing stop logic)
+    'trailing_stop' => env('TRAILING_STOP', 0),
+
+    // Liquidation: hard stop-loss percentage (negative) — close with loss if exceeded
+    'liquidation_loss' => env('LIQUIDATION_LOSS', -1.0),
 ];
