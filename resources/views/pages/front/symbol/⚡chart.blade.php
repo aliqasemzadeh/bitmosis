@@ -2,7 +2,8 @@
 
 use App\Models\Record;
 use App\Models\Symbol;
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -12,32 +13,51 @@ new #[Layout('components.layouts.app')] class extends Component
 
     public Symbol $symbolModel;
 
-    public array $data = [];
+    public $fromDate;
+
+    public $fromTime = '00:00';
+
+    public $toDate;
+
+    public $toTime = '23:59';
 
     public function mount($symbol)
     {
         $this->symbol = $symbol;
-        $this->loadData();
+        $this->symbolModel = Symbol::where('symbol', $this->symbol)->first();
+        $now = now();
+        $this->fromDate = $now->copy()->subDay()->format('Y-m-d');
+        $this->fromTime = $now->copy()->subDay()->format('H:i');
+        $this->toDate = $now->format('Y-m-d');
+        $this->toTime = $now->format('H:i');
     }
 
-    public function loadData()
+    public function filter()
     {
+        // Just trigger re-render
+    }
+
+    #[Computed]
+    public function data()
+    {
+        $from = Carbon::parse($this->fromDate.' '.$this->fromTime);
+        $to = Carbon::parse($this->toDate.' '.$this->toTime);
+
         $records = Record::where('symbol', $this->symbol)
-            ->where('created_at', '>=', Carbon::today())
+            ->where('created_at', '>=', $from)
+            ->where('created_at', '<=', $to)
             ->latest()
-            ->take(config('bitmosis.range_checker') * 72)
             ->get();
 
-        $this->data = [];
+        $data = [];
         foreach ($records as $record) {
-            $this->data[] = [
+            $data[] = [
                 'price' => $record->price,
                 'created_at' => Carbon::make($record->created_at)->toString(),
             ];
         }
 
-        $this->data = array_reverse($this->data);
-        $this->symbolModel = Symbol::where('symbol', $this->symbol)->first();
+        return array_reverse($data);
     }
 };
 ?>
@@ -59,7 +79,35 @@ new #[Layout('components.layouts.app')] class extends Component
         </div>
     </div>
 
-    <flux:chart wire:model="data" class="aspect-3/1" wire:poll.60s="loadData">
+    <flux:card class="mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
+            <flux:field>
+                <flux:label>{{ __('bitmosis.from_date') }}</flux:label>
+                <flux:date-picker wire:model="fromDate" selectable-header />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('bitmosis.from_time') }}</flux:label>
+                <flux:time-picker wire:model="fromTime" selectable-header />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('bitmosis.to_date') }}</flux:label>
+                <flux:date-picker wire:model="toDate" selectable-header />
+            </flux:field>
+
+            <flux:field>
+                <flux:label>{{ __('bitmosis.to_time') }}</flux:label>
+                <flux:time-picker wire:model="toTime" selectable-header />
+            </flux:field>
+
+            <flux:button variant="primary" color="teal" icon="funnel" wire:click="filter" class="w-full">
+                {{ __('bitmosis.filter') }}
+            </flux:button>
+        </div>
+    </flux:card>
+
+    <flux:chart :data="$this->data" class="aspect-3/1">
         <flux:chart.svg>
             <flux:chart.line field="price" class="text-pink-500 dark:text-pink-400" />
 
