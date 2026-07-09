@@ -83,4 +83,5 @@ return [
     'filter' => 'Filter',
     'duration' => 'Duration',
     'net_profit' => 'Net Profit',
+    'limit' => 'Limit',
 ];

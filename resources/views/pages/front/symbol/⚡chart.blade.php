@@ -13,23 +13,12 @@ new #[Layout('components.layouts.app')] class extends Component
 
     public Symbol $symbolModel;
 
-    public $fromDate;
-
-    public $fromTime = '00:00';
-
-    public $toDate;
-
-    public $toTime = '23:59';
+    public $limit = 100;
 
     public function mount($symbol)
     {
         $this->symbol = $symbol;
         $this->symbolModel = Symbol::where('symbol', $this->symbol)->first();
-        $now = now();
-        $this->fromDate = $now->copy()->subDay()->format('Y-m-d');
-        $this->fromTime = $now->copy()->subDay()->format('H:i');
-        $this->toDate = $now->format('Y-m-d');
-        $this->toTime = $now->format('H:i');
     }
 
     public function filter()
@@ -40,13 +29,9 @@ new #[Layout('components.layouts.app')] class extends Component
     #[Computed]
     public function data()
     {
-        $from = Carbon::parse($this->fromDate.' '.$this->fromTime);
-        $to = Carbon::parse($this->toDate.' '.$this->toTime);
-
         $records = Record::where('symbol', $this->symbol)
-            ->where('created_at', '>=', $from)
-            ->where('created_at', '<=', $to)
             ->latest()
+            ->take($this->limit)
             ->get();
 
         $data = [];
@@ -82,23 +67,8 @@ new #[Layout('components.layouts.app')] class extends Component
     <flux:card class="mb-6">
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 items-end">
             <flux:field>
-                <flux:label>{{ __('bitmosis.from_date') }}</flux:label>
-                <flux:date-picker wire:model="fromDate" selectable-header />
-            </flux:field>
-
-            <flux:field>
-                <flux:label>{{ __('bitmosis.from_time') }}</flux:label>
-                <flux:time-picker wire:model="fromTime" selectable-header />
-            </flux:field>
-
-            <flux:field>
-                <flux:label>{{ __('bitmosis.to_date') }}</flux:label>
-                <flux:date-picker wire:model="toDate" selectable-header />
-            </flux:field>
-
-            <flux:field>
-                <flux:label>{{ __('bitmosis.to_time') }}</flux:label>
-                <flux:time-picker wire:model="toTime" selectable-header />
+                <flux:label>{{ __('bitmosis.limit') }}</flux:label>
+                <flux:input wire:model="limit" type="number" />
             </flux:field>
 
             <flux:button variant="primary" color="teal" icon="funnel" wire:click="filter" class="w-full">
@@ -107,7 +77,7 @@ new #[Layout('components.layouts.app')] class extends Component
         </div>
     </flux:card>
 
-    <flux:chart :data="$this->data" class="aspect-3/1">
+    <flux:chart :value="$this->data" class="aspect-3/1">
         <flux:chart.svg>
             <flux:chart.line field="price" class="text-pink-500 dark:text-pink-400" />
 
