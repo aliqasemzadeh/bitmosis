@@ -191,9 +191,16 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $profitPct    = $openPrice > 0 ? (($currentPrice - $openPrice) / $openPrice) * 100 : 0;
 
         // 1) Take-profit: close when profit target reached
-        $profitTarget = (float) config('bitmosis.profit_target', 8.0);
+        $profitTarget = (float) config('bitmosis.profit_target', 1.0);
+        $quickProfitTarget = (float) config('bitmosis.quick_profit_target', 0.1);
+
         if ($profitPct >= $profitTarget) {
             $this->closePosition($openPosition, $record, $profitPct, 'Profit Target');
+            return;
+        }
+
+        if ($quickProfitTarget > 0 && $profitPct >= $quickProfitTarget) {
+            $this->closePosition($openPosition, $record, $profitPct, 'Quick Profit Target');
             return;
         }
 

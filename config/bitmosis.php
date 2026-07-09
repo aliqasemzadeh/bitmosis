@@ -1,6 +1,6 @@
 <?php
 return [
-    'range_checker' => 1440, // 24 hours × 60 minutes
+    'range_checker' => 60, // 1 hour × 60 minutes
     'ema_period' => 240,
     'taapi_api_key' => env('TAAPI_API_KEY', 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjbHVlIjoiNjgyMzE4MjI4MDZmZjE2NTFlYzA1NzY5IiwiaWF0IjoxNzQ3MTMwNTIzLCJleHAiOjMzMjUxNTk0NTIzfQ.NZxAuB4-T4HxT_6LXLCEvBn5a6hvwdQ3K-2HtlftONE'),
     'alerts' => [
@@ -22,6 +22,9 @@ return [
 
     // Take profit: close position when profit reaches this percentage
     'profit_target' => env('PROFIT_TARGET', 1.0),
+
+    // Quick take profit: close position when profit reaches this percentage for small moves
+    'quick_profit_target' => env('QUICK_PROFIT_TARGET', 0.1),
 
     // Trailing stop: disabled (set to 0 to skip trailing stop logic)
     'trailing_stop' => env('TRAILING_STOP', 0),
