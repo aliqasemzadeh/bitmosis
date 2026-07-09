@@ -31,4 +31,7 @@ return [
 
     // Liquidation: hard stop-loss percentage (negative) — close with loss if exceeded
     'liquidation_loss' => env('LIQUIDATION_LOSS', -1.0),
+
+    // Fee percentage: to be deducted from profit
+    'fee_percentage' => env('FEE_PERCENTAGE', 0.05),
 ];

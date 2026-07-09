@@ -193,6 +193,7 @@ new #[Layout('components.layouts.app')] class extends Component
             <flux:table.column>{{ __('bitmosis.current_price') }}</flux:table.column>
             <flux:table.column>{{ __('bitmosis.close_liq_price') }}</flux:table.column>
             <flux:table.column sortable :sorted="$sortBy === 'profit'" :direction="$sortDirection" wire:click="sort('profit')">{{ __('bitmosis.profit') }}</flux:table.column>
+            <flux:table.column>{{ __('bitmosis.net_profit') }}</flux:table.column>
             <flux:table.column>{{ __('bitmosis.duration') }}</flux:table.column>
             <flux:table.column align="end">{{ __('bitmosis.actions') }}</flux:table.column>
         </flux:table.columns>
@@ -248,6 +249,12 @@ new #[Layout('components.layouts.app')] class extends Component
                         @endphp
                         <span class="{{ $profit >= 0 ? 'text-green-600' : 'text-red-600' }} font-medium">
                             {{ number_format($profit, 2) }}%
+                        </span>
+                    </flux:table.cell>
+
+                    <flux:table.cell>
+                        <span class="{{ ($position->net_profit ?? 0) >= 0 ? 'text-green-600' : 'text-red-600' }} font-medium">
+                            {{ number_format($position->net_profit ?? 0, 2) }}%
                         </span>
                     </flux:table.cell>
 

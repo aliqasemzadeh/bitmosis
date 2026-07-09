@@ -82,4 +82,5 @@ return [
     'to_time' => 'To Time',
     'filter' => 'Filter',
     'duration' => 'Duration',
+    'net_profit' => 'Net Profit',
 ];

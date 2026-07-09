@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
     'close_record_id',
     'liquidated_record_id',
     'profit',
+    'net_profit',
     'trailing_stop_price',
 ])]
 class Position extends Model

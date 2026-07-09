@@ -219,18 +219,23 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
     protected function closePosition(Position $position, Record $record, float $profit, string $reason): void
     {
+        $feePercentage = (float) config('bitmosis.fee_percentage', 0.05);
+        $netProfit = $profit - ($profit * $feePercentage / 100);
+
         $position->update([
             'status'          => 'close',
             'close_record_id' => $record->id,
             'profit'          => $profit,
+            'net_profit'      => $netProfit,
         ]);
 
         $currentPrice = (float) $record->price;
-        Log::info("[{$this->symbol}] Position CLOSED ({$reason}) at record {$record->id}. Profit: {$profit}%");
+        Log::info("[{$this->symbol}] Position CLOSED ({$reason}) at record {$record->id}. Profit: {$profit}%, Net Profit: {$netProfit}%");
 
         $msg = __('bitmosis.position_closed') . ': ' . $this->symbol . PHP_EOL .
                __('bitmosis.price') . ': ' . $this->faNum(number_format($currentPrice, 0, '.', '')) . PHP_EOL .
-               __('bitmosis.profit') . ': ' . $this->faNum(round($profit, 2)) . '٪';
+               __('bitmosis.profit') . ': ' . $this->faNum(round($profit, 2)) . '٪' . PHP_EOL .
+               __('bitmosis.net_profit') . ': ' . $this->faNum(round($netProfit, 2)) . '٪';
         SendNotificationJob::dispatch($msg);
     }
 }
