@@ -83,6 +83,7 @@ return [
     'filter' => 'Filter',
     'duration' => 'Duration',
     'net_profit' => 'Net Profit',
+    'final_profit' => 'Final Profit',
     'limit' => 'Limit',
     'position_number' => 'Position Number',
     'return_rate' => 'Return',

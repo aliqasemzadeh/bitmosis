@@ -67,4 +67,13 @@ class Position extends Model
 
         return $profit - ($profit * $feePercentage / 100);
     }
+
+    public function getFinalProfitAttribute(): float
+    {
+        if ($this->status === 'open') {
+            return $this->current_net_profit;
+        }
+
+        return (float) ($this->net_profit ?? $this->current_net_profit);
+    }
 }

@@ -80,6 +80,7 @@ return [
     'limit' => 'محدودیت',
     'position_number' => 'شماره پوزیشن',
     'net_profit' => 'سود نهایی',
+    'final_profit' => 'سود نهایی',
     'return_rate' => 'بازدهی',
     'position_closed_profit' => 'بسته شدن با سود',
     'position_closed_loss' => 'بسته شدن با ضرر',

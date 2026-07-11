@@ -89,7 +89,7 @@ new #[Layout('components.layouts.app')] class extends Component
 
         $closedAndLiquidated = $success + $failed;
         $winRate = $closedAndLiquidated > 0 ? ($success / $closedAndLiquidated) * 100 : 0;
-        $totalProfit = Position::whereIn('status', ['close', 'liquidated'])->sum('profit');
+        $totalProfit = Position::whereIn('status', ['close', 'liquidated'])->sum('net_profit');
 
         return [
             'total' => $total,
@@ -97,7 +97,7 @@ new #[Layout('components.layouts.app')] class extends Component
             'failed' => $failed,
             'open' => $open,
             'win_rate' => number_format($winRate, 2),
-            'total_profit' => number_format($totalProfit, 2),
+            'total_profit' => number_format($totalProfit, 3),
         ];
     }
 };
@@ -192,8 +192,7 @@ new #[Layout('components.layouts.app')] class extends Component
             <flux:table.column>{{ __('bitmosis.open_price') }}</flux:table.column>
             <flux:table.column>{{ __('bitmosis.current_price') }}</flux:table.column>
             <flux:table.column>{{ __('bitmosis.close_liq_price') }}</flux:table.column>
-            <flux:table.column sortable :sorted="$sortBy === 'profit'" :direction="$sortDirection" wire:click="sort('profit')">{{ __('bitmosis.profit') }}</flux:table.column>
-            <flux:table.column>{{ __('bitmosis.net_profit') }}</flux:table.column>
+            <flux:table.column sortable :sorted="$sortBy === 'net_profit'" :direction="$sortDirection" wire:click="sort('net_profit')">{{ __('bitmosis.final_profit') }}</flux:table.column>
             <flux:table.column>{{ __('bitmosis.duration') }}</flux:table.column>
             <flux:table.column align="end">{{ __('bitmosis.actions') }}</flux:table.column>
         </flux:table.columns>
@@ -245,16 +244,10 @@ new #[Layout('components.layouts.app')] class extends Component
 
                     <flux:table.cell>
                         @php
-                            $profit = $position->current_profit;
+                            $finalProfit = $position->final_profit;
                         @endphp
-                        <span class="{{ $profit >= 0 ? 'text-green-600' : 'text-red-600' }} font-medium">
-                            {{ number_format($profit, 2) }}%
-                        </span>
-                    </flux:table.cell>
-
-                    <flux:table.cell>
-                        <span class="{{ ($position->net_profit ?? 0) >= 0 ? 'text-green-600' : 'text-red-600' }} font-medium">
-                            {{ number_format($position->net_profit ?? 0, 2) }}%
+                        <span class="{{ $finalProfit >= 0 ? 'text-green-600' : 'text-red-600' }} font-medium">
+                            {{ number_format($finalProfit, 3) }}%
                         </span>
                     </flux:table.cell>
 
