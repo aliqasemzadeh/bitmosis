@@ -84,4 +84,8 @@ return [
     'duration' => 'Duration',
     'net_profit' => 'Net Profit',
     'limit' => 'Limit',
+    'position_number' => 'Position Number',
+    'return_rate' => 'Return',
+    'position_closed_profit' => 'Closed with Profit',
+    'position_closed_loss' => 'Closed with Loss',
 ];

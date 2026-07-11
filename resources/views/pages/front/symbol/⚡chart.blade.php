@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Position;
 use App\Models\Record;
 use App\Models\Symbol;
 use Illuminate\Support\Carbon;
@@ -13,7 +14,7 @@ new #[Layout('components.layouts.app')] class extends Component
 
     public Symbol $symbolModel;
 
-    public $limit = 100;
+    public $limit = 1440;
 
     public function mount($symbol)
     {
@@ -35,14 +36,87 @@ new #[Layout('components.layouts.app')] class extends Component
             ->get();
 
         $data = [];
-        foreach ($records as $record) {
+        $indexByRecordId = [];
+
+        foreach (array_reverse($records->all()) as $index => $record) {
+            $indexByRecordId[$record->id] = $index;
             $data[] = [
                 'price' => $record->price,
                 'created_at' => Carbon::make($record->created_at)->toString(),
             ];
         }
 
-        return array_reverse($data);
+        $recordIds = array_keys($indexByRecordId);
+
+        if ($recordIds === []) {
+            return $data;
+        }
+
+        $positions = Position::query()
+            ->with(['openRecord', 'closeRecord', 'liquidatedRecord', 'symbolRelation'])
+            ->where('symbol', $this->symbol)
+            ->where(function ($query) use ($recordIds) {
+                $query->whereIn('open_record_id', $recordIds)
+                    ->orWhereIn('close_record_id', $recordIds)
+                    ->orWhereIn('liquidated_record_id', $recordIds);
+            })
+            ->get();
+
+        foreach ($positions as $position) {
+            if ($position->open_record_id && isset($indexByRecordId[$position->open_record_id])) {
+                $index = $indexByRecordId[$position->open_record_id];
+                $data[$index]['position_open'] = $position->openRecord?->price;
+
+                $this->appendPositionTooltip($data, $index, $position);
+
+                if ($position->status === 'open') {
+                    $data[$index]['position_return'] = round($position->current_profit, 2);
+                }
+            }
+
+            $closeRecordId = match ($position->status) {
+                'close' => $position->close_record_id,
+                'liquidated' => $position->liquidated_record_id,
+                default => null,
+            };
+
+            if (! $closeRecordId || ! isset($indexByRecordId[$closeRecordId])) {
+                continue;
+            }
+
+            $index = $indexByRecordId[$closeRecordId];
+            $closePrice = match ($position->status) {
+                'close' => $position->closeRecord?->price,
+                'liquidated' => $position->liquidatedRecord?->price,
+                default => null,
+            };
+
+            if ($closePrice === null) {
+                continue;
+            }
+
+            if ($position->profit >= 0) {
+                $data[$index]['position_close_profit'] = $closePrice;
+            } else {
+                $data[$index]['position_close_loss'] = $closePrice;
+            }
+
+            $this->appendPositionTooltip($data, $index, $position);
+            $data[$index]['position_return'] = round($position->profit, 2);
+        }
+
+        return $data;
+    }
+
+    private function appendPositionTooltip(array &$data, int $index, Position $position): void
+    {
+        $label = '#'.$position->id;
+
+        if (isset($data[$index]['position_number'])) {
+            $data[$index]['position_number'] .= ', '.$label;
+        } else {
+            $data[$index]['position_number'] = $label;
+        }
     }
 };
 ?>
@@ -79,7 +153,11 @@ new #[Layout('components.layouts.app')] class extends Component
 
     <flux:chart :value="$this->data" class="aspect-3/1">
         <flux:chart.svg>
-            <flux:chart.line field="price" class="text-pink-500 dark:text-pink-400" />
+            <flux:chart.line field="price" class="text-pink-500 dark:text-pink-400" curve="none" />
+
+            <flux:chart.point field="position_open" class="text-purple-500 dark:text-purple-400" r="5" stroke-width="2" />
+            <flux:chart.point field="position_close_profit" class="text-green-500 dark:text-green-400" r="5" stroke-width="2" />
+            <flux:chart.point field="position_close_loss" class="text-red-500 dark:text-red-400" r="5" stroke-width="2" />
 
             <flux:chart.axis axis="x" field="created_at" tick-count="10">
                 <flux:chart.axis.line />
@@ -96,7 +174,21 @@ new #[Layout('components.layouts.app')] class extends Component
 
         <flux:chart.tooltip>
             <flux:chart.tooltip.heading field="created_at" :format="['hour' => '2-digit', 'minute' => '2-digit', 'hour12' => false]" />
-            <flux:chart.tooltip.value field="price" label="{{ __('Price') }}" />
+            <flux:chart.tooltip.value field="price" label="{{ __('bitmosis.price') }}" />
+            <flux:chart.tooltip.value field="position_number" label="{{ __('bitmosis.position_number') }}" />
+            <flux:chart.tooltip.value field="position_return" label="{{ __('bitmosis.return_rate') }}" suffix="%" :format="['minimumFractionDigits' => 2, 'maximumFractionDigits' => 2]" />
         </flux:chart.tooltip>
+
+        <div class="flex justify-center gap-6 pt-4">
+            <flux:chart.legend label="{{ __('bitmosis.position_opened') }}">
+                <flux:chart.legend.indicator class="bg-purple-500" />
+            </flux:chart.legend>
+            <flux:chart.legend label="{{ __('bitmosis.position_closed_profit') }}">
+                <flux:chart.legend.indicator class="bg-green-500" />
+            </flux:chart.legend>
+            <flux:chart.legend label="{{ __('bitmosis.position_closed_loss') }}">
+                <flux:chart.legend.indicator class="bg-red-500" />
+            </flux:chart.legend>
+        </div>
     </flux:chart>
 </div>

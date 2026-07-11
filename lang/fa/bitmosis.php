@@ -77,4 +77,9 @@ return [
     'to_date' => 'تا تاریخ',
     'to_time' => 'تا زمان',
     'filter' => 'فیلتر',
+    'limit' => 'محدودیت',
+    'position_number' => 'شماره پوزیشن',
+    'return_rate' => 'بازدهی',
+    'position_closed_profit' => 'بسته شدن با سود',
+    'position_closed_loss' => 'بسته شدن با ضرر',
 ];
