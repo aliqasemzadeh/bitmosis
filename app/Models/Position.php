@@ -59,4 +59,12 @@ class Position extends Model
 
         return (($currentPrice - $openPrice) / $openPrice) * 100;
     }
+
+    public function getCurrentNetProfitAttribute(): float
+    {
+        $profit = $this->current_profit;
+        $feePercentage = (float) config('bitmosis.fee_percentage', 0.05);
+
+        return $profit - ($profit * $feePercentage / 100);
+    }
 }

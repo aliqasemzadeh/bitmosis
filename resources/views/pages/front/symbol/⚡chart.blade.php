@@ -70,7 +70,7 @@ new #[Layout('components.layouts.app')] class extends Component
                 $this->appendPositionTooltip($data, $index, $position);
 
                 if ($position->status === 'open') {
-                    $data[$index]['position_return'] = round($position->current_profit, 2);
+                    $data[$index]['position_net_profit'] = round($position->current_net_profit, 2);
                 }
             }
 
@@ -95,14 +95,14 @@ new #[Layout('components.layouts.app')] class extends Component
                 continue;
             }
 
-            if ($position->profit >= 0) {
+            if (($position->net_profit ?? $position->current_net_profit) >= 0) {
                 $data[$index]['position_close_profit'] = $closePrice;
             } else {
                 $data[$index]['position_close_loss'] = $closePrice;
             }
 
             $this->appendPositionTooltip($data, $index, $position);
-            $data[$index]['position_return'] = round($position->profit, 2);
+            $data[$index]['position_net_profit'] = round($position->net_profit ?? $position->current_net_profit, 2);
         }
 
         return $data;
@@ -176,7 +176,7 @@ new #[Layout('components.layouts.app')] class extends Component
             <flux:chart.tooltip.heading field="created_at" :format="['hour' => '2-digit', 'minute' => '2-digit', 'hour12' => false]" />
             <flux:chart.tooltip.value field="price" label="{{ __('bitmosis.price') }}" />
             <flux:chart.tooltip.value field="position_number" label="{{ __('bitmosis.position_number') }}" />
-            <flux:chart.tooltip.value field="position_return" label="{{ __('bitmosis.return_rate') }}" suffix="%" :format="['minimumFractionDigits' => 2, 'maximumFractionDigits' => 2]" />
+            <flux:chart.tooltip.value field="position_net_profit" label="{{ __('bitmosis.net_profit') }}" suffix="%" :format="['minimumFractionDigits' => 2, 'maximumFractionDigits' => 2]" />
         </flux:chart.tooltip>
 
         <div class="flex justify-center gap-6 pt-4">
