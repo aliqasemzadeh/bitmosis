@@ -30,7 +30,7 @@ return [
     'trailing_stop' => env('TRAILING_STOP', 0),
 
     // Liquidation: hard stop-loss percentage (negative) — close with loss if exceeded
-    'liquidation_loss' => env('LIQUIDATION_LOSS', -1.0),
+    'liquidation_loss' => env('LIQUIDATION_LOSS', -0.1),
 
     // Fee percentage: to be deducted from profit
     'fee_percentage' => env('FEE_PERCENTAGE', 0.05),
