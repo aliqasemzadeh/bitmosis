@@ -1,42 +1,127 @@
-# PowerGrid Installation Instructions
+# Bitmosis
 
-## Issue: Class "PowerComponents\LivewirePowerGrid\PowerGridComponent" not found
+Crypto price monitoring and position management for Osmosis DEX tokens. Tracks prices, detects buy/sell signals, manages open positions (take-profit / liquidation), and sends alerts via Telegram, Bale, and SMS.
 
-This error occurs because the PowerGrid package is listed in composer.json but has not been properly installed. The package is not present in the vendor directory, which is why the class is not found.
+## Stack
 
-## Solution
+- PHP 8.4 / Laravel 13
+- Livewire 4 (single-file components)
+- Flux UI + Tailwind CSS 4
+- Alpine.js
+- Vite
+- Queue + scheduler for price fetching and alerts
 
-### Temporary Solution
-A temporary solution has been implemented by:
-1. Modifying the SymbolTable component to use standard Livewire functionality instead of PowerGrid
-2. Creating a simple table view with search, sorting, and pagination
+## Features
 
-### Permanent Solution
-To properly install PowerGrid and use its full functionality, follow these steps:
+- **Symbols** — manage Osmosis tokens to track
+- **Price records** — scheduled fetching from the Osmosis public API
+- **Charts & history** — view price history per symbol
+- **Positions** — open/close/liquidate with profit tracking and fee deduction
+- **Signal alerts** — buy reversal, period high (sell), strong rise/fall
+- **Notifications** — Telegram, Bale, SMS
+- **Dashboard** — win rate, total profit, open/closed position stats
+- **Bilingual** — English and Persian (`lang/en`, `lang/fa`)
 
-1. Run the included batch file:
-   ```
-   .\install-powergrid.bat
-   ```
-   
-   This will run `composer update` to install the PowerGrid package.
+## Requirements
 
-2. Alternatively, you can run the following command manually:
-   ```
-   composer update
-   ```
+- PHP 8.4+ with `bcmath`
+- Composer
+- Node.js & npm
+- SQLite (default) or MySQL/PostgreSQL
+- A running queue worker and scheduler
 
-3. After installation, you may need to publish the PowerGrid assets:
-   ```
-   php artisan vendor:publish --tag=livewire-powergrid-config
-   php artisan vendor:publish --tag=livewire-powergrid-views
-   ```
+## Installation
 
-4. Once PowerGrid is properly installed, you can revert the SymbolTable component to use PowerGrid functionality by:
-   - Restoring the original PowerGridComponent extension
-   - Restoring the WithExport trait
-   - Restoring the PowerGrid-specific methods
+```bash
+git clone <repository-url> bitmosis
+cd bitmosis
 
-## Additional Resources
-- [PowerGrid Documentation](https://livewire-powergrid.com/)
-- [PowerGrid GitHub Repository](https://github.com/Power-Components/livewire-powergrid)
+composer install
+cp .env.example .env
+php artisan key:generate
+
+npm install
+npm run build
+
+php artisan migrate
+php artisan storage:link
+```
+
+Configure environment variables in `.env` (see below), then start the app:
+
+```bash
+# Development (server + queue + Vite)
+composer run dev
+
+# Or separately
+php artisan serve
+php artisan queue:work
+php artisan schedule:work
+```
+
+For production, run the scheduler via cron:
+
+```cron
+* * * * * cd /path-to-project && php artisan schedule:run >> /dev/null 2>&1
+```
+
+## Environment
+
+Copy `.env.example` and set the values you need. Important keys:
+
+| Variable | Purpose |
+|----------|---------|
+| `TAAPI_API_KEY` | Optional TAAPI integration |
+| `TELEGRAM_BOT_TOKEN` | Telegram bot token |
+| `TELEGRAM_CHAT_IDS` | Comma-separated chat IDs |
+| `BALE_BOT_TOKEN` | Bale bot token |
+| `BALE_CHAT_IDS` | Comma-separated chat IDs |
+| `SMS_API_KEY` | SMS gateway API key |
+| `SMS_GATEWAY` | SMS sender number / gateway |
+| `SMS_RECIPIENTS` | Comma-separated phone numbers |
+| `HTTP_PROXY_*` / `PRICE_PROXY_*` / `*_PROXY_*` | Optional HTTP proxies |
+| `CONFIRMATION_CANDLES` | Candles to confirm a buy reversal (default `2`) |
+| `PROFIT_TARGET` | Take-profit % (default `1.0`) |
+| `QUICK_PROFIT_TARGET` | Quick take-profit % (default `0.1`) |
+| `TRAILING_STOP` | Trailing stop % (`0` = disabled) |
+| `LIQUIDATION_LOSS` | Hard stop-loss % (default `-0.1`) |
+| `FEE_PERCENTAGE` | Fee deducted from profit (default `0.05`) |
+
+Never commit real tokens, API keys, or chat IDs. Keep them only in `.env`.
+
+## Scheduled jobs
+
+| Command | Interval | Role |
+|---------|----------|------|
+| `app:dispatch-get-price-records-command` | every minute | Fetch latest prices for active symbols |
+| `app:check-records-send-alert-command` | every 5 minutes | Detect signals and send alerts |
+
+## Main routes
+
+| Path | Description |
+|------|-------------|
+| `/` / `/dashboard` | Dashboard |
+| `/symbol/index` | Symbols list |
+| `/symbol/records/{symbol?}` | Price records |
+| `/symbol/chart/{symbol}` | Symbol chart |
+| `/position/index` | Positions |
+| `/settings/*` | Profile, password, appearance, system |
+
+All app routes require authentication.
+
+## Project structure (high level)
+
+```
+app/
+  Console/Commands/   # Artisan commands (price fetch, alerts)
+  Jobs/               # Queue jobs (prices, alerts, notifications)
+  Livewire/Forms/     # Form objects
+  Models/             # Symbol, Record, Position, User
+config/bitmosis.php   # Trading & alert settings
+resources/views/pages # Livewire SFC pages (pages::)
+lang/en|fa/           # Translations
+```
+
+## License
+
+MIT
