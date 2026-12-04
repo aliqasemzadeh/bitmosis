@@ -76,8 +76,9 @@ Copy `.env.example` and set the values you need. Important keys:
 | `TELEGRAM_CHAT_IDS` | Comma-separated chat IDs |
 | `BALE_BOT_TOKEN` | Bale bot token |
 | `BALE_CHAT_IDS` | Comma-separated chat IDs |
-| `SMS_API_KEY` | SMS gateway API key |
-| `SMS_GATEWAY` | SMS sender number / gateway |
+| `SMS_API_URL` | ستارگان SMS send endpoint (default `https://srscrm.ir/api/sms/send`) |
+| `SMS_API_KEY` | ستارگان SMS API token |
+| `SMS_GATEWAY` | SMS sender line number (not ID) |
 | `SMS_RECIPIENTS` | Comma-separated phone numbers |
 | `HTTP_PROXY_*` / `PRICE_PROXY_*` / `*_PROXY_*` | Optional HTTP proxies |
 | `CONFIRMATION_CANDLES` | Candles to confirm a buy reversal (default `2`) |
