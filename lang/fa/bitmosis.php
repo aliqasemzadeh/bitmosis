@@ -124,4 +124,11 @@ return [
     'reason_sell_signal' => 'سیگنال فروش',
     'reason_trailing_stop' => 'حد ضرر شناور',
     'reason_hard_stop' => 'حد ضرر سخت',
+    'bale_webhook' => 'وب‌هوک بله',
+    'bale_webhook_description' => 'با این دکمه آدرس وب‌هوک بات بله روی سرورهای بله ثبت می‌شود تا اتصال از تنظیمات کاربری کار کند.',
+    'bale_webhook_url' => 'آدرس وب‌هوک',
+    'bale_set_webhook' => 'ثبت وب‌هوک بله',
+    'bale_webhook_success' => 'وب‌هوک بله با موفقیت ثبت شد.',
+    'bale_webhook_failed' => 'ثبت وب‌هوک بله ناموفق بود.',
+    'bale_webhook_missing_config' => 'توکن یا آدرس وب‌هوک بله تنظیم نشده است.',
 ];

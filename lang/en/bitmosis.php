@@ -129,4 +129,11 @@ return [
     'reason_sell_signal' => 'Sell signal',
     'reason_trailing_stop' => 'Trailing stop',
     'reason_hard_stop' => 'Hard stop',
+    'bale_webhook' => 'Bale Webhook',
+    'bale_webhook_description' => 'Registers the Bale bot webhook URL so User Settings connect flow can work.',
+    'bale_webhook_url' => 'Webhook URL',
+    'bale_set_webhook' => 'Register Bale webhook',
+    'bale_webhook_success' => 'Bale webhook registered successfully.',
+    'bale_webhook_failed' => 'Failed to register Bale webhook.',
+    'bale_webhook_missing_config' => 'Bale token or webhook URL is not configured.',
 ];

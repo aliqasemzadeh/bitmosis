@@ -73,13 +73,12 @@ Copy `.env.example` and set the values you need. Important keys:
 |----------|---------|
 | `TAAPI_API_KEY` | Optional TAAPI integration |
 | `TELEGRAM_BOT_TOKEN` | Telegram bot token |
-| `TELEGRAM_CHAT_IDS` | Comma-separated chat IDs |
+| `TELEGRAM_CHAT_IDS` | Comma-separated chat IDs (Telegram only; SMS/Bale use User Settings) |
 | `BALE_BOT_TOKEN` | Bale bot token |
-| `BALE_CHAT_IDS` | Comma-separated chat IDs |
+| `BALE_WEBHOOK_SECRET` | Secret path segment for Bale webhook |
 | `SMS_API_URL` | ستارگان SMS send endpoint (default `https://srscrm.ir/api/sms/send`) |
 | `SMS_API_KEY` | ستارگان SMS API token |
 | `SMS_GATEWAY` | SMS sender line number (not ID) |
-| `SMS_RECIPIENTS` | Comma-separated phone numbers |
 | `HTTP_PROXY_*` / `PRICE_PROXY_*` / `*_PROXY_*` | Optional HTTP proxies |
 | `CONFIRMATION_CANDLES` | Candles to confirm a buy reversal (default `2`) |
 | `PROFIT_TARGET` | Take-profit % (default `1.0`) |
