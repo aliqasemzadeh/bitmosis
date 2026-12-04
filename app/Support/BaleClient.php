@@ -36,9 +36,9 @@ class BaleClient
         }
     }
 
-    public static function sendMessage(string|int $chatId, string $text): void
+    public static function sendMessage(string|int $chatId, string $text): ?Response
     {
-        static::request('sendMessage', [
+        return static::request('sendMessage', [
             'chat_id' => $chatId,
             'text' => $text,
         ]);

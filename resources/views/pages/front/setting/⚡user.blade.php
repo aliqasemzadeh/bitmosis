@@ -1,7 +1,9 @@
 <?php
 
 use App\Livewire\Forms\UserSettingsForm;
+use App\Support\BaleClient;
 use Flux\Flux;
+use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Computed;
@@ -60,6 +62,33 @@ new #[Layout('components.layouts.app')] class extends Component
 
         Flux::toast(__('bitmosis.bale_disconnected'));
     }
+
+    public function sendBaleTestMessage(): void
+    {
+        App::setLocale('fa');
+
+        $user = auth()->user()->fresh();
+
+        if (! $user->isBaleLinked()) {
+            Flux::toast(text: __('bitmosis.bale_test_not_linked'), variant: 'danger');
+
+            return;
+        }
+
+        $message = __('bitmosis.bale_test_message', [
+            'time' => now()->format('Y/m/d H:i'),
+        ]);
+
+        $response = BaleClient::sendMessage($user->bale_id, $message);
+
+        if (! $response || ! ($response->json('ok') ?? false)) {
+            Flux::toast(text: __('bitmosis.bale_test_failed'), variant: 'danger');
+
+            return;
+        }
+
+        Flux::toast(__('bitmosis.bale_test_sent'));
+    }
 };
 ?>
 
@@ -110,18 +139,32 @@ new #[Layout('components.layouts.app')] class extends Component
                         <flux:callout.text>{{ __('bitmosis.bale_linked_description') }}</flux:callout.text>
                     </flux:callout>
 
-                    <flux:tooltip content="{{ __('bitmosis.bale_disconnect') }}">
-                        <flux:button
-                            variant="primary"
-                            color="red"
-                            icon="unplug"
-                            wire:click="disconnectBale"
-                            wire:confirm="{{ __('bitmosis.are_you_sure') }}"
-                            class="w-full"
-                        >
-                            {{ __('bitmosis.bale_disconnect') }}
-                        </flux:button>
-                    </flux:tooltip>
+                    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <flux:tooltip content="{{ __('bitmosis.bale_test') }}">
+                            <flux:button
+                                variant="primary"
+                                color="teal"
+                                icon="send"
+                                wire:click="sendBaleTestMessage"
+                                class="w-full"
+                            >
+                                {{ __('bitmosis.bale_test') }}
+                            </flux:button>
+                        </flux:tooltip>
+
+                        <flux:tooltip content="{{ __('bitmosis.bale_disconnect') }}">
+                            <flux:button
+                                variant="primary"
+                                color="red"
+                                icon="unplug"
+                                wire:click="disconnectBale"
+                                wire:confirm="{{ __('bitmosis.are_you_sure') }}"
+                                class="w-full"
+                            >
+                                {{ __('bitmosis.bale_disconnect') }}
+                            </flux:button>
+                        </flux:tooltip>
+                    </div>
                 @else
                     <flux:callout icon="info" variant="secondary" inline>
                         <flux:callout.heading>{{ __('bitmosis.bale_connect_help') }}</flux:callout.heading>
