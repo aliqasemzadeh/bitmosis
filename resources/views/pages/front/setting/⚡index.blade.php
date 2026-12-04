@@ -46,16 +46,16 @@ new #[Layout('components.layouts.app')] class extends Component
 ?>
 
 <div>
-    <x-slot name="title">{{ __('bitmosis.settings') }} - {{ config('app.name') }}</x-slot>
+    <x-slot name="title">{{ __('bitmosis.system_settings') }} - {{ config('app.name') }}</x-slot>
 
     <div class="space-y-6">
         <flux:breadcrumbs>
             <flux:breadcrumbs.item href="{{ route('home') }}" icon="home" />
-            <flux:breadcrumbs.item>{{ __('bitmosis.settings') }}</flux:breadcrumbs.item>
+            <flux:breadcrumbs.item>{{ __('bitmosis.system_settings') }}</flux:breadcrumbs.item>
         </flux:breadcrumbs>
 
         <div class="flex items-center justify-between">
-            <flux:heading size="xl">{{ __('bitmosis.settings') }}</flux:heading>
+            <flux:heading size="xl">{{ __('bitmosis.system_settings') }}</flux:heading>
         </div>
 
         <flux:card>
