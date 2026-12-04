@@ -87,7 +87,7 @@ class SendSmsMessageJob implements ShouldQueue
                 ->asJson()
                 ->post((string) config('sms.url'), [
                     'to' => $normalizedTo,
-                    'message' => $text.PHP_EOL.'لغو۱۱',
+                    'message' => $text.PHP_EOL.'لغو11',
                     'gateway' => (string) config('sms.name'),
                 ]);
 
