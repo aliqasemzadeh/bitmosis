@@ -1,0 +1,157 @@
+<?php
+
+use App\Livewire\Forms\UserSettingsForm;
+use Flux\Flux;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+
+new #[Layout('components.layouts.app')] class extends Component
+{
+    public UserSettingsForm $form;
+
+    public function mount(): void
+    {
+        $this->form->setUser(auth()->user());
+    }
+
+    #[Computed]
+    public function isBaleLinked(): bool
+    {
+        return auth()->user()->fresh()->isBaleLinked();
+    }
+
+    public function save(): void
+    {
+        $this->form->update(auth()->user());
+
+        Flux::toast(__('bitmosis.user_settings_saved'));
+    }
+
+    public function baleConnectUrl(): string
+    {
+        $token = Str::lower(Str::random(32));
+
+        Cache::put('bale_link:'.$token, auth()->id(), now()->addMinutes(15));
+
+        $bot = config('bale.name', 'BitMosisBot');
+
+        return 'https://ble.ir/'.$bot.'?start='.$token;
+    }
+
+    public function disconnectBale(): void
+    {
+        auth()->user()->update(['bale_id' => null]);
+
+        unset($this->isBaleLinked);
+
+        Flux::toast(__('bitmosis.bale_disconnected'));
+    }
+};
+?>
+
+<div>
+    <x-slot name="title">{{ __('bitmosis.user_settings') }} - {{ config('app.name') }}</x-slot>
+
+    <div class="space-y-6">
+        <flux:breadcrumbs>
+            <flux:breadcrumbs.item href="{{ route('home') }}" icon="home" />
+            <flux:breadcrumbs.item>{{ __('bitmosis.user_settings') }}</flux:breadcrumbs.item>
+        </flux:breadcrumbs>
+
+        <div class="flex items-center justify-between">
+            <flux:heading size="xl">{{ __('bitmosis.user_settings') }}</flux:heading>
+        </div>
+
+        <flux:card>
+            <form wire:submit="save" class="space-y-4">
+                <flux:heading size="lg">{{ __('bitmosis.contact_info') }}</flux:heading>
+
+                <flux:input
+                    wire:model="form.mobile"
+                    :label="__('bitmosis.mobile')"
+                    type="tel"
+                    autocomplete="tel"
+                />
+
+                <flux:input
+                    wire:model="form.email"
+                    :label="__('bitmosis.email')"
+                    type="email"
+                    autocomplete="email"
+                />
+
+                <flux:button variant="primary" color="orange" type="submit" class="w-full" icon="save">
+                    {{ __('bitmosis.save') }}
+                </flux:button>
+            </form>
+        </flux:card>
+
+        <flux:card>
+            <div class="space-y-4">
+                <flux:heading size="lg">{{ __('bitmosis.bale_connection') }}</flux:heading>
+
+                @if ($this->isBaleLinked)
+                    <flux:callout icon="check-circle" variant="success" inline>
+                        <flux:callout.heading>{{ __('bitmosis.bale_linked') }}</flux:callout.heading>
+                        <flux:callout.text>{{ __('bitmosis.bale_linked_description') }}</flux:callout.text>
+                    </flux:callout>
+
+                    <flux:tooltip content="{{ __('bitmosis.bale_disconnect') }}">
+                        <flux:button
+                            variant="primary"
+                            color="red"
+                            icon="unplug"
+                            wire:click="disconnectBale"
+                            wire:confirm="{{ __('bitmosis.are_you_sure') }}"
+                            class="w-full"
+                        >
+                            {{ __('bitmosis.bale_disconnect') }}
+                        </flux:button>
+                    </flux:tooltip>
+                @else
+                    <flux:callout icon="info" variant="secondary" inline>
+                        <flux:callout.heading>{{ __('bitmosis.bale_connect_help') }}</flux:callout.heading>
+                    </flux:callout>
+
+                    <flux:button
+                        variant="primary"
+                        color="teal"
+                        icon="bot"
+                        href="{{ $this->baleConnectUrl() }}"
+                        target="_blank"
+                        class="w-full"
+                    >
+                        {{ __('bitmosis.bale_start') }}
+                    </flux:button>
+                @endif
+            </div>
+        </flux:card>
+
+        <flux:card>
+            <form wire:submit="save" class="space-y-4">
+                <flux:heading size="lg">{{ __('bitmosis.alert_channels') }}</flux:heading>
+
+                <flux:text>{{ __('bitmosis.alert_channels_help') }}</flux:text>
+
+                <flux:switch wire:model="form.notify_sms" :label="__('bitmosis.channel_sms')" />
+
+                <div class="space-y-2">
+                    <flux:switch wire:model="form.notify_bale" :label="__('bitmosis.channel_bale')" />
+
+                    @if ($form->notify_bale && ! $this->isBaleLinked)
+                        <flux:text class="text-amber-600 dark:text-amber-400">
+                            {{ __('bitmosis.bale_enable_requires_link') }}
+                        </flux:text>
+                    @endif
+                </div>
+
+                <flux:button variant="primary" color="orange" type="submit" class="w-full" icon="save">
+                    {{ __('bitmosis.save') }}
+                </flux:button>
+            </form>
+        </flux:card>
+    </div>
+</div>
