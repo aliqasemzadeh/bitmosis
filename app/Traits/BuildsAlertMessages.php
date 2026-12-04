@@ -19,6 +19,32 @@ trait BuildsAlertMessages
         return $this->faNum(round($value, 2));
     }
 
+    protected function formatAlertSymbol(string $symbol): string
+    {
+        $symbol = strtoupper(trim($symbol));
+
+        if (str_ends_with($symbol, 'USDT') && strlen($symbol) > 4) {
+            return '#'.substr($symbol, 0, -4).' / USDT';
+        }
+
+        if (str_ends_with($symbol, 'USD') && strlen($symbol) > 3) {
+            return '#'.substr($symbol, 0, -3).' / USD';
+        }
+
+        return '#'.$symbol;
+    }
+
+    protected function formatAlertResult(float $netProfit): string
+    {
+        $abs = $this->formatAlertPercent(abs($netProfit));
+
+        if ($netProfit >= 0) {
+            return '+'.$abs.'٪ '.__('bitmosis.bale_result_profit');
+        }
+
+        return '-'.$abs.'٪ '.__('bitmosis.bale_result_loss');
+    }
+
     protected function translateAlertReason(string $reason): string
     {
         return match ($reason) {
@@ -36,12 +62,13 @@ trait BuildsAlertMessages
     {
         $formattedPrice = $this->formatAlertPrice($price);
         $translatedReason = $this->translateAlertReason($reason);
+        $displaySymbol = $this->formatAlertSymbol($symbol);
 
         $sms = __('bitmosis.position_opened').': '.$symbol.PHP_EOL.
             __('bitmosis.price').': '.$formattedPrice;
 
         $rich = __('bitmosis.bale_position_opened', [
-            'symbol' => $symbol,
+            'symbol' => $displaySymbol,
             'price' => $formattedPrice,
             'reason' => $translatedReason,
             'time' => $this->alertTime(),
@@ -56,6 +83,7 @@ trait BuildsAlertMessages
         $formattedProfit = $this->formatAlertPercent($profit);
         $formattedNet = $this->formatAlertPercent($netProfit);
         $translatedReason = $this->translateAlertReason($reason);
+        $displaySymbol = $this->formatAlertSymbol($symbol);
 
         $sms = __('bitmosis.position_closed').': '.$symbol.PHP_EOL.
             __('bitmosis.price').': '.$formattedPrice.PHP_EOL.
@@ -63,10 +91,11 @@ trait BuildsAlertMessages
             __('bitmosis.net_profit').': '.$formattedNet.'٪';
 
         $rich = __('bitmosis.bale_position_closed', [
-            'symbol' => $symbol,
+            'symbol' => $displaySymbol,
             'price' => $formattedPrice,
             'profit' => $formattedProfit,
             'net_profit' => $formattedNet,
+            'result' => $this->formatAlertResult($netProfit),
             'reason' => $translatedReason,
             'time' => $this->alertTime(),
         ]);
@@ -80,6 +109,7 @@ trait BuildsAlertMessages
         $formattedProfit = $this->formatAlertPercent($profit);
         $formattedNet = $this->formatAlertPercent($netProfit);
         $translatedReason = $this->translateAlertReason($reason);
+        $displaySymbol = $this->formatAlertSymbol($symbol);
 
         $sms = __('bitmosis.position_liquidated').': '.$symbol.PHP_EOL.
             __('bitmosis.price').': '.$formattedPrice.PHP_EOL.
@@ -87,10 +117,11 @@ trait BuildsAlertMessages
             __('bitmosis.net_profit').': '.$formattedNet.'٪';
 
         $rich = __('bitmosis.bale_position_liquidated', [
-            'symbol' => $symbol,
+            'symbol' => $displaySymbol,
             'price' => $formattedPrice,
             'profit' => $formattedProfit,
             'net_profit' => $formattedNet,
+            'result' => $this->formatAlertResult($netProfit),
             'reason' => $translatedReason,
             'time' => $this->alertTime(),
         ]);
