@@ -24,7 +24,8 @@
             <flux:sidebar.spacer />
 
             <flux:sidebar.nav>
-                <flux:sidebar.item icon="settings" :href="route('settings.index')" :current="request()->routeIs('settings.*')" wire:navigate>{{ __('bitmosis.settings') }}</flux:sidebar.item>
+                <flux:sidebar.item icon="user-cog" :href="route('settings.user')" :current="request()->routeIs('settings.user')" wire:navigate>{{ __('bitmosis.user_settings') }}</flux:sidebar.item>
+                <flux:sidebar.item icon="settings" :href="route('settings.index')" :current="request()->routeIs('settings.index')" wire:navigate>{{ __('bitmosis.system_settings') }}</flux:sidebar.item>
             </flux:sidebar.nav>
 
             @auth

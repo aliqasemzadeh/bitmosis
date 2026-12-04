@@ -2,9 +2,11 @@
 
 namespace App\Jobs\Notification;
 
+use App\Support\BaleClient;
 use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Log;
 
 class SendBaleMessageJob implements ShouldQueue
 {
@@ -16,8 +18,7 @@ class SendBaleMessageJob implements ShouldQueue
     public function __construct(
         public string $message,
         public string $user
-    )
-    {
+    ) {
         //
     }
 
@@ -28,27 +29,14 @@ class SendBaleMessageJob implements ShouldQueue
     {
         $this->setFaLocale();
 
-        $token = config('bale.token');
-        $chatId = $this->user;
-
-        if (!$token || !$chatId) {
+        if (! config('bale.token') || ! $this->user) {
             return;
         }
 
         try {
-            $options = ["verify" => false];
-
-            if (config('bale.proxy.enabled')) {
-                $options['proxy'] = config('bale.proxy.url');
-            }
-
-            \Illuminate\Support\Facades\Http::withoutVerifying()->withOptions($options)->post("https://tapi.bale.ai/bot{$token}/sendMessage", [
-                'chat_id' => $chatId,
-                'text' => $this->message,
-            ]);
-        } catch (\Exception $e) {
-            \Illuminate\Support\Facades\Log::error('Failed to send message to Bale: '.$e->getMessage());
+            BaleClient::sendMessage($this->user, $this->message);
+        } catch (\Throwable $e) {
+            Log::error('Failed to send message to Bale: '.$e->getMessage());
         }
-
     }
 }

@@ -4,6 +4,7 @@ namespace App\Jobs;
 
 use App\Models\Record;
 use App\Models\Symbol;
+use App\Traits\BuildsAlertMessages;
 use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -16,7 +17,7 @@ use App\Jobs\SendNotificationJob;
 
 class GetPriceRecordJob implements ShouldQueue
 {
-    use Queueable, SetsFaLocale;
+    use BuildsAlertMessages, Queueable, SetsFaLocale;
 
     public function __construct(public string $symbol)
     {
@@ -168,11 +169,8 @@ class GetPriceRecordJob implements ShouldQueue
         $currentPrice = (float) $record->price;
         Log::info("[{$this->symbol}] Position CLOSED ({$reason}) at record {$record->id}. Profit: {$profit}%, Net Profit: {$netProfit}%");
 
-        $msg = __('bitmosis.position_closed') . ': ' . $this->symbol . PHP_EOL .
-               __('bitmosis.price') . ': ' . $this->faNum(number_format($currentPrice, 0, '.', '')) . PHP_EOL .
-               __('bitmosis.profit') . ': ' . $this->faNum(round($profit, 2)) . '٪' . PHP_EOL .
-               __('bitmosis.net_profit') . ': ' . $this->faNum(round($netProfit, 2)) . '٪';
-        SendNotificationJob::dispatch($msg);
+        [$sms, $rich] = $this->closedAlertMessages($this->symbol, $currentPrice, $profit, $netProfit, $reason);
+        SendNotificationJob::dispatch($sms, $rich);
     }
 
     protected function liquidatePosition(Position $position, Record $record, float $profit): void
@@ -190,10 +188,7 @@ class GetPriceRecordJob implements ShouldQueue
         $currentPrice = (float) $record->price;
         Log::info("[{$this->symbol}] Position LIQUIDATED (Hard Stop) at record {$record->id}. Loss: {$profit}%, Net Profit: {$netProfit}%");
 
-        $msg = __('bitmosis.position_liquidated') . ': ' . $this->symbol . PHP_EOL .
-               __('bitmosis.price') . ': ' . $this->faNum(number_format($currentPrice, 0, '.', '')) . PHP_EOL .
-               __('bitmosis.profit') . ': ' . $this->faNum(round($profit, 2)) . '٪' . PHP_EOL .
-               __('bitmosis.net_profit') . ': ' . $this->faNum(round($netProfit, 2)) . '٪';
-        SendNotificationJob::dispatch($msg);
+        [$sms, $rich] = $this->liquidatedAlertMessages($this->symbol, $currentPrice, $profit, $netProfit);
+        SendNotificationJob::dispatch($sms, $rich);
     }
 }

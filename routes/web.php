@@ -6,6 +6,7 @@ Route::middleware(['auth'])->group(function () {
     Route::redirect('settings', 'settings/index');
 
     Route::livewire('/settings/index', 'pages::front.setting.index')->name('settings.index');
+    Route::livewire('/settings/user', 'pages::front.setting.user')->name('settings.user');
     Route::livewire('/settings/profile', 'pages::settings.profile')->name('settings.profile');
     Route::livewire('/settings/password', 'pages::settings.password')->name('settings.password');
     Route::livewire('/settings/appearance', 'pages::settings.appearance')->name('settings.appearance');

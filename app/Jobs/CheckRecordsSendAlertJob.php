@@ -6,6 +6,7 @@ use App\Jobs\SendNotificationJob;
 use App\Models\Position;
 use App\Models\Record;
 use App\Models\Symbol;
+use App\Traits\BuildsAlertMessages;
 use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class CheckRecordsSendAlertJob implements ShouldQueue
 {
-    use Queueable, SetsFaLocale;
+    use BuildsAlertMessages, Queueable, SetsFaLocale;
 
     public function __construct(public string $symbol)
     {
@@ -178,9 +179,8 @@ class CheckRecordsSendAlertJob implements ShouldQueue
                 ]);
                 Log::info("[{$this->symbol}] Position OPENED at record {$record->id} price {$record->price}");
 
-                $msg = __('bitmosis.position_opened') . ': ' . $this->symbol . PHP_EOL .
-                       __('bitmosis.price') . ': ' . $this->faNum(number_format((float)$record->price, 0, '.', ''));
-                SendNotificationJob::dispatch($msg);
+                [$sms, $rich] = $this->openedAlertMessages($this->symbol, (float) $record->price);
+                SendNotificationJob::dispatch($sms, $rich);
             }
             return;
         }
@@ -232,10 +232,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $currentPrice = (float) $record->price;
         Log::info("[{$this->symbol}] Position CLOSED ({$reason}) at record {$record->id}. Profit: {$profit}%, Net Profit: {$netProfit}%");
 
-        $msg = __('bitmosis.position_closed') . ': ' . $this->symbol . PHP_EOL .
-               __('bitmosis.price') . ': ' . $this->faNum(number_format($currentPrice, 0, '.', '')) . PHP_EOL .
-               __('bitmosis.profit') . ': ' . $this->faNum(round($profit, 2)) . '٪' . PHP_EOL .
-               __('bitmosis.net_profit') . ': ' . $this->faNum(round($netProfit, 2)) . '٪';
-        SendNotificationJob::dispatch($msg);
+        [$sms, $rich] = $this->closedAlertMessages($this->symbol, $currentPrice, $profit, $netProfit, $reason);
+        SendNotificationJob::dispatch($sms, $rich);
     }
 }
