@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->string('bale_id')->nullable()->unique()->after('mobile');
-            $table->boolean('notify_sms')->default(true)->after('bale_id');
-            $table->boolean('notify_bale')->default(true)->after('notify_sms');
+            $table->string('bale_id')->nullable()->unique();
+            $table->boolean('notify_sms')->default(true);
+            $table->boolean('notify_bale')->default(true);
         });
     }
 
