@@ -27,6 +27,13 @@ class GetPriceRecordJob implements ShouldQueue
         $this->setFaLocale();
 
         $symbol = Symbol::where('symbol', $this->symbol)->first();
+
+        if (! $symbol) {
+            Log::warning("GetPriceRecordJob: symbol [{$this->symbol}] not found");
+
+            return;
+        }
+
         try {
             $pendingRequest = Http::withoutVerifying();
 
@@ -38,16 +45,50 @@ class GetPriceRecordJob implements ShouldQueue
 
             $data = $pendingRequest->get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->json();
 
+            $price = $this->resolvePrice($data, (int) $symbol->row_number);
+
+            if ($price === null) {
+                Log::warning("GetPriceRecordJob: no valid price for [{$this->symbol}] (row_number={$symbol->row_number})");
+
+                return;
+            }
+
             $record = new Record();
             $record->symbol = $this->symbol;
-            $record->price  = $data[$symbol->row_number]['price'];
+            $record->price = $price;
             $record->save();
 
             $this->handleClosePosition($record);
-
         } catch (\Exception $e) {
             Log::error("GetPriceRecordJob: " . $e->getMessage());
         }
+    }
+
+    /**
+     * Prefer the configured API row when it has a numeric price; otherwise
+     * fall back to the first token entry that has a usable price.
+     */
+    protected function resolvePrice(mixed $data, int $rowNumber): ?float
+    {
+        if (! is_array($data) || $data === []) {
+            return null;
+        }
+
+        $preferred = $data[$rowNumber]['price'] ?? null;
+
+        if (is_numeric($preferred)) {
+            return (float) $preferred;
+        }
+
+        foreach ($data as $token) {
+            $candidate = $token['price'] ?? null;
+
+            if (is_numeric($candidate)) {
+                return (float) $candidate;
+            }
+        }
+
+        return null;
     }
 
     protected function handleClosePosition(Record $record): void

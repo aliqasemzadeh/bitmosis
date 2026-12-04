@@ -16,7 +16,7 @@ class SymbolForm extends Form
 
     public $description = '';
 
-    public $row_number = 1;
+    public $row_number = 0;
 
     public $status = 'active';
 
