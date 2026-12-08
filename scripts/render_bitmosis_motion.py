@@ -11,7 +11,7 @@ import arabic_reshaper
 import edge_tts
 import imageio_ffmpeg
 from bidi.algorithm import get_display
-from moviepy import AudioClip, AudioFileClip, concatenate_audioclips
+from moviepy import AudioFileClip
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -162,7 +162,8 @@ def find_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFo
 
 
 def format_usd(value: float) -> str:
-    return f"${int(value):,}"
+    # Avoid "$" — Noto Arabic often lacks that glyph and shows tofu boxes.
+    return f"{int(value):,} USD"
 
 
 def text_width(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont) -> int:
