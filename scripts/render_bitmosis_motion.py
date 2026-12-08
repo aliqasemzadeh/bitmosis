@@ -162,8 +162,8 @@ def find_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFo
 
 
 def format_usd(value: float) -> str:
-    # Avoid "$" — Noto Arabic often lacks that glyph and shows tofu boxes.
-    return f"{int(value):,} USD"
+    # Digits only: Noto Arabic fonts lack Latin glyphs like "$" / "USD".
+    return f"{int(value):,}"
 
 
 def text_width(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont) -> int:
