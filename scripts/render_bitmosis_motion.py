@@ -1,0 +1,476 @@
+"""Render Bitmosis buy-low / sell-alert motion graphic to MP4."""
+
+from __future__ import annotations
+
+import asyncio
+import math
+from pathlib import Path
+
+import arabic_reshaper
+import edge_tts
+import imageio_ffmpeg
+from bidi.algorithm import get_display
+from moviepy import AudioClip, AudioFileClip, ImageSequenceClip, concatenate_audioclips
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = Path(__file__).resolve().parents[1]
+OUT_DIR = ROOT / "storage" / "app" / "public" / "motion"
+AUDIO_DIR = OUT_DIR / "audio"
+FRAMES_DIR = OUT_DIR / "frames"
+VIDEO_PATH = ROOT / "bitmosis-buy-sell-alert.mp4"
+PUBLIC_VIDEO = OUT_DIR / "bitmosis-buy-sell-alert.mp4"
+
+# Male Persian voice (previously Dilara)
+VOICE = "fa-IR-FaridNeural"
+
+W, H = 1280, 720
+FPS = 30
+BG = (12, 16, 22)
+PANEL = (18, 24, 34)
+LINE = (56, 132, 255)
+GRID = (40, 48, 62)
+TEXT = (230, 235, 242)
+MUTED = (140, 150, 165)
+SUCCESS = (34, 170, 110)
+DANGER = (220, 70, 70)
+ACCENT = (250, 180, 40)
+ARROW_DOWN = (220, 90, 90)
+ARROW_UP = (40, 180, 120)
+
+PRICE_POINTS = [
+    71200, 69800, 67400, 65100, 62800, 60100, 58200, 56100, 54800, 54100, 53850,
+    55200, 57100, 59800, 62400, 65100, 68900, 72600, 76100, 79800, 82400, 84100,
+]
+BUY_INDEX = 10
+SELL_INDEX = 20
+
+SCENES = [
+    {
+        "id": "intro",
+        "title": "بیت‌موسیس",
+        "line": "کمترین قیمت بخر، با هشدار در نقطه مناسب بفروش.",
+        "voice": "با بیت موسیس، بیت کوین را در کمترین قیمت بخر، و با هشدار من در نقطه مناسب بفروش.",
+        "seconds": 4.5,
+        "reveal": 4,
+        "show_buy": False,
+        "show_sell": False,
+        "arrow": None,
+    },
+    {
+        "id": "drop",
+        "title": "قیمت در حال ریزش",
+        "line": "جهت حرکت: به سمت کف قیمت",
+        "voice": "اول قیمت پایین می‌آید. صبر کن تا به کف برسد.",
+        "seconds": 5.0,
+        "reveal": BUY_INDEX + 1,
+        "show_buy": False,
+        "show_sell": False,
+        "arrow": "down",
+    },
+    {
+        "id": "buy",
+        "title": "خرید در کف",
+        "line": "نقطه ورود با هشدار خرید",
+        "voice": "اینجا کف قیمت است. هشدار خرید می‌آید و بیت کوین را می‌خری.",
+        "seconds": 5.0,
+        "reveal": BUY_INDEX + 1,
+        "show_buy": True,
+        "show_sell": False,
+        "arrow": "buy",
+    },
+    {
+        "id": "rise",
+        "title": "رشد بعد از ورود",
+        "line": "جهت حرکت: رشد قیمت بعد از خرید",
+        "voice": "بعد از خرید، قیمت رشد می‌کند. هنوز نگه دار.",
+        "seconds": 4.5,
+        "reveal": SELL_INDEX,
+        "show_buy": True,
+        "show_sell": False,
+        "arrow": "up",
+    },
+    {
+        "id": "sell",
+        "title": "هشدار فروش",
+        "line": "نقطه خروج با هشدار فروش",
+        "voice": "حالا هشدار فروش می‌آید. در نقطه مناسب بفروش و سودت را قفل کن.",
+        "seconds": 5.0,
+        "reveal": len(PRICE_POINTS),
+        "show_buy": True,
+        "show_sell": True,
+        "arrow": "sell",
+    },
+    {
+        "id": "done",
+        "title": "نتیجه",
+        "line": "خرید در کف ← رشد ← فروش با هشدار",
+        "voice": "با بیت موسیس، کمترین قیمت را شکار کن و با هشدار من در زمان درست خارج شو.",
+        "seconds": 5.0,
+        "reveal": len(PRICE_POINTS),
+        "show_buy": True,
+        "show_sell": True,
+        "arrow": "flow",
+    },
+]
+
+
+def fa(text: str) -> str:
+    """Shape and reorder Persian text for correct PIL rendering."""
+    return get_display(arabic_reshaper.reshape(text))
+
+
+def find_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
+    if bold:
+        candidates = [
+            r"C:\Windows\Fonts\BTitrBd.ttf",
+            r"C:\Windows\Fonts\BNazanin.ttf",
+            r"C:\Windows\Fonts\BYekan.ttf",
+            r"C:\Windows\Fonts\BMitraBd.ttf",
+        ]
+    else:
+        candidates = [
+            r"C:\Windows\Fonts\BNazanin.ttf",
+            r"C:\Windows\Fonts\BYekan.ttf",
+            r"C:\Windows\Fonts\BMitra.ttf",
+            r"C:\Windows\Fonts\BLotus.ttf",
+            r"C:\Windows\Fonts\tahoma.ttf",
+        ]
+    for path in candidates:
+        if Path(path).exists():
+            return ImageFont.truetype(path, size=size)
+    return ImageFont.load_default()
+
+
+def format_usd(value: float) -> str:
+    return f"${int(value):,}"
+
+
+def text_width(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont) -> int:
+    box = draw.textbbox((0, 0), text, font=font)
+    return box[2] - box[0]
+
+
+def draw_rtl(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    right: int,
+    y: int,
+    font: ImageFont.ImageFont,
+    fill,
+) -> None:
+    shaped = fa(text)
+    w = text_width(draw, shaped, font)
+    draw.text((right - w, y), shaped, font=font, fill=fill)
+
+
+def draw_rounded_rect(draw: ImageDraw.ImageDraw, box, fill, radius=10):
+    draw.rounded_rectangle(box, radius=radius, fill=fill)
+
+
+def draw_arrow(
+    draw: ImageDraw.ImageDraw,
+    start: tuple[float, float],
+    end: tuple[float, float],
+    color,
+    width: int = 6,
+    head: int = 18,
+) -> None:
+    x1, y1 = start
+    x2, y2 = end
+    draw.line((x1, y1, x2, y2), fill=color, width=width)
+    angle = math.atan2(y2 - y1, x2 - x1)
+    left = (
+        x2 - head * math.cos(angle - math.pi / 6),
+        y2 - head * math.sin(angle - math.pi / 6),
+    )
+    right = (
+        x2 - head * math.cos(angle + math.pi / 6),
+        y2 - head * math.sin(angle + math.pi / 6),
+    )
+    draw.polygon([(x2, y2), left, right], fill=color)
+
+
+def chart_geometry(reveal: int):
+    pad = {"l": 90, "r": 40, "t": 180, "b": 100}
+    plot_w = W - pad["l"] - pad["r"]
+    plot_h = H - pad["t"] - pad["b"]
+    count = max(1, min(reveal, len(PRICE_POINTS)))
+    points = PRICE_POINTS[:count]
+    mn = min(PRICE_POINTS) - 900
+    mx = max(PRICE_POINTS) + 900
+
+    def x_at(i: int) -> float:
+        return pad["l"] + (i / max(len(PRICE_POINTS) - 1, 1)) * plot_w
+
+    def y_at(v: float) -> float:
+        return pad["t"] + ((mx - v) / max(mx - mn, 1)) * plot_h
+
+    coords = [(x_at(i), y_at(v), v) for i, v in enumerate(points)]
+    buy = (x_at(BUY_INDEX), y_at(PRICE_POINTS[BUY_INDEX]), PRICE_POINTS[BUY_INDEX])
+    sell = (x_at(SELL_INDEX), y_at(PRICE_POINTS[SELL_INDEX]), PRICE_POINTS[SELL_INDEX])
+    ticks = [mn + 900, (mn + mx) / 2, mx - 900]
+    return coords, buy, sell, ticks, y_at, pad
+
+
+def draw_direction_arrows(
+    draw: ImageDraw.ImageDraw,
+    scene: dict,
+    coords,
+    buy,
+    sell,
+    pad,
+    font_arrow: ImageFont.ImageFont,
+):
+    kind = scene.get("arrow")
+    if not kind or len(coords) < 2:
+        return
+
+    if kind == "down":
+        a = coords[max(0, len(coords) // 4)]
+        b = coords[min(len(coords) - 1, (len(coords) * 3) // 4)]
+        draw_arrow(draw, (a[0], a[1] - 8), (b[0], b[1] + 8), ARROW_DOWN, width=7, head=22)
+        shaped = fa("ریزش قیمت")
+        tw = text_width(draw, shaped, font_arrow)
+        draw.text((b[0] - tw / 2, b[1] + 18), shaped, font=font_arrow, fill=ARROW_DOWN)
+        draw_arrow(
+            draw,
+            (W - 90, pad["t"] + 30),
+            (W - 90, H - pad["b"] - 40),
+            ARROW_DOWN,
+            width=8,
+            head=24,
+        )
+
+    elif kind == "buy":
+        x, y, _ = buy
+        draw_arrow(draw, (x - 90, y - 70), (x - 14, y - 14), SUCCESS, width=6, head=18)
+        draw_arrow(draw, (x + 90, y - 70), (x + 14, y - 14), SUCCESS, width=6, head=18)
+        badge = fa("ورود از اینجا")
+        tw = text_width(draw, badge, font_arrow)
+        draw_rounded_rect(draw, (x - tw / 2 - 14, y + 34, x + tw / 2 + 14, y + 66), SUCCESS, 8)
+        draw.text((x - tw / 2, y + 38), badge, font=font_arrow, fill=(255, 255, 255))
+
+    elif kind == "up":
+        start_i = max(BUY_INDEX, 0)
+        if len(coords) > start_i + 2:
+            a = coords[start_i]
+            b = coords[-1]
+            draw_arrow(draw, (a[0] + 10, a[1] - 6), (b[0] - 8, b[1] + 4), ARROW_UP, width=7, head=22)
+        draw_arrow(
+            draw,
+            (W - 90, H - pad["b"] - 40),
+            (W - 90, pad["t"] + 30),
+            ARROW_UP,
+            width=8,
+            head=24,
+        )
+        shaped = fa("رشد قیمت")
+        tw = text_width(draw, shaped, font_arrow)
+        draw.text((W - 100 - tw, pad["t"] + 36), shaped, font=font_arrow, fill=ARROW_UP)
+
+    elif kind == "sell":
+        x, y, _ = sell
+        draw_arrow(draw, (x - 100, y + 60), (x - 16, y + 16), DANGER, width=6, head=18)
+        draw_arrow(draw, (x + 100, y + 60), (x + 16, y + 16), DANGER, width=6, head=18)
+        badge = fa("خروج از اینجا")
+        tw = text_width(draw, badge, font_arrow)
+        draw_rounded_rect(draw, (x - tw / 2 - 14, y - 78, x + tw / 2 + 14, y - 46), DANGER, 8)
+        draw.text((x - tw / 2, y - 74), badge, font=font_arrow, fill=(255, 255, 255))
+
+    elif kind == "flow":
+        y = H - 58
+        steps = [
+            (220, "خرید در کف", SUCCESS),
+            (560, "رشد", ARROW_UP),
+            (900, "فروش با هشدار", DANGER),
+        ]
+        for i, (x, label, color) in enumerate(steps):
+            shaped = fa(label)
+            tw = text_width(draw, shaped, font_arrow)
+            draw_rounded_rect(draw, (x - tw / 2 - 12, y - 16, x + tw / 2 + 12, y + 16), color, 8)
+            draw.text((x - tw / 2, y - 12), shaped, font=font_arrow, fill=(255, 255, 255))
+            if i < len(steps) - 1:
+                nx = steps[i + 1][0]
+                draw_arrow(draw, (x + tw / 2 + 18, y), (nx - 70, y), ACCENT, width=5, head=16)
+
+
+def render_frame(
+    scene: dict,
+    reveal: int,
+    pulse: bool,
+    font_brand: ImageFont.ImageFont,
+    font_title: ImageFont.ImageFont,
+    font_body: ImageFont.ImageFont,
+    font_small: ImageFont.ImageFont,
+    font_badge: ImageFont.ImageFont,
+    font_arrow: ImageFont.ImageFont,
+) -> Image.Image:
+    img = Image.new("RGB", (W, H), BG)
+    draw = ImageDraw.Draw(img)
+
+    # RTL header
+    draw_rtl(draw, "بیت‌موسیس", W - 48, 28, font_brand, ACCENT)
+    draw_rtl(draw, scene["title"], W - 48, 88, font_title, TEXT)
+    draw_rtl(draw, scene["line"], W - 48, 132, font_body, MUTED)
+
+    # panel
+    draw_rounded_rect(draw, (36, 168, W - 36, H - 36), PANEL, radius=16)
+
+    coords, buy, sell, ticks, y_at, pad = chart_geometry(reveal)
+
+    for v in ticks:
+        y = y_at(v)
+        draw.line((pad["l"], y, W - pad["r"], y), fill=GRID, width=1)
+        draw.text((28, y - 8), format_usd(v), font=font_small, fill=MUTED)
+
+    if len(coords) >= 2:
+        area = [(c[0], c[1]) for c in coords] + [
+            (coords[-1][0], H - pad["b"]),
+            (coords[0][0], H - pad["b"]),
+        ]
+        draw.polygon(area, fill=(28, 42, 68))
+        draw.line([(c[0], c[1]) for c in coords], fill=LINE, width=4, joint="curve")
+        lx, ly, _ = coords[-1]
+        r = 6
+        draw.ellipse((lx - r, ly - r, lx + r, ly + r), fill=LINE)
+
+    def marker(x, y, value, label, color):
+        draw.line((x, pad["t"], x, H - pad["b"]), fill=color, width=2)
+        pr = 11 if pulse else 8
+        draw.ellipse((x - pr, y - pr, x + pr, y + pr), fill=color)
+        shaped = fa(label)
+        tw = text_width(draw, shaped, font_badge)
+        bw = max(120, tw + 24)
+        draw_rounded_rect(draw, (x - bw / 2, y - 52, x + bw / 2, y - 22), color, 8)
+        draw.text((x - tw / 2, y - 48), shaped, font=font_badge, fill=(255, 255, 255))
+        price = format_usd(value)
+        pw = text_width(draw, price, font_small)
+        draw.text((x - pw / 2, y + 16), price, font=font_small, fill=color)
+
+    if scene["show_buy"]:
+        marker(buy[0], buy[1], buy[2], "خرید در کف", SUCCESS)
+    if scene["show_sell"]:
+        marker(sell[0], sell[1], sell[2], "هشدار فروش", DANGER)
+
+    draw_direction_arrows(draw, scene, coords, buy, sell, pad, font_arrow)
+
+    if scene.get("arrow") != "flow":
+        buy_p = PRICE_POINTS[BUY_INDEX]
+        sell_p = PRICE_POINTS[SELL_INDEX]
+        profit = (sell_p - buy_p) / buy_p * 100
+        draw_rtl(draw, f"خرید: {format_usd(buy_p)}", W - 56, H - 70, font_small, SUCCESS)
+        draw_rtl(draw, f"فروش: {format_usd(sell_p)}", W - 320, H - 70, font_small, DANGER)
+        draw_rtl(draw, f"اختلاف نمونه: +{profit:.1f}%", W - 560, H - 70, font_small, ACCENT)
+
+    return img
+
+
+async def synthesize_audio() -> list[Path]:
+    AUDIO_DIR.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    for scene in SCENES:
+        path = AUDIO_DIR / f"{scene['id']}.mp3"
+        communicate = edge_tts.Communicate(scene["voice"], VOICE)
+        await communicate.save(str(path))
+        paths.append(path)
+        print(f"audio {scene['id']} -> {path.name} ({VOICE})")
+    return paths
+
+
+def build_video(audio_paths: list[Path]) -> Path:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    if FRAMES_DIR.exists():
+        for old in FRAMES_DIR.glob("*.png"):
+            old.unlink()
+    FRAMES_DIR.mkdir(parents=True, exist_ok=True)
+
+    font_brand = find_font(44, bold=True)
+    font_title = find_font(32, bold=True)
+    font_body = find_font(24)
+    font_small = find_font(20)
+    font_badge = find_font(20, bold=True)
+    font_arrow = find_font(22, bold=True)
+
+    frame_paths: list[str] = []
+    reveal = 1
+    frame_i = 0
+
+    for scene in SCENES:
+        n_frames = int(scene["seconds"] * FPS)
+        target = scene["reveal"]
+        start_reveal = reveal
+        for f in range(n_frames):
+            t = f / max(n_frames - 1, 1)
+            eased = 1 - (1 - t) ** 2
+            current = int(round(start_reveal + (target - start_reveal) * eased))
+            current = max(1, min(current, target))
+            pulse = (f // 8) % 2 == 0
+            img = render_frame(
+                scene,
+                current,
+                pulse and (scene["show_buy"] or scene["show_sell"]),
+                font_brand,
+                font_title,
+                font_body,
+                font_small,
+                font_badge,
+                font_arrow,
+            )
+            path = FRAMES_DIR / f"frame_{frame_i:05d}.png"
+            img.save(path)
+            frame_paths.append(str(path))
+            frame_i += 1
+        reveal = target
+        print(f"scene {scene['id']}: {n_frames} frames, reveal={reveal}, arrow={scene.get('arrow')}")
+
+    clip = ImageSequenceClip(frame_paths, fps=FPS)
+    audio_clips = [AudioFileClip(str(p)) for p in audio_paths]
+
+    mixed = []
+    for scene, ac in zip(SCENES, audio_clips):
+        dur = scene["seconds"]
+        if ac.duration > dur:
+            ac = ac.subclipped(0, dur)
+        elif ac.duration < dur:
+            silence = AudioClip(lambda t: 0, duration=dur - ac.duration, fps=44100)
+            ac = concatenate_audioclips([ac, silence])
+        mixed.append(ac)
+
+    full_audio = concatenate_audioclips(mixed)
+    final = clip.with_audio(full_audio)
+
+    import os
+
+    os.environ["IMAGEIO_FFMPEG_EXE"] = imageio_ffmpeg.get_ffmpeg_exe()
+
+    final.write_videofile(
+        str(PUBLIC_VIDEO),
+        fps=FPS,
+        codec="libx264",
+        audio_codec="aac",
+        bitrate="4500k",
+        logger="bar",
+    )
+
+    # copy to project root for easy access
+    VIDEO_PATH.write_bytes(PUBLIC_VIDEO.read_bytes())
+
+    clip.close()
+    full_audio.close()
+    for ac in audio_clips:
+        ac.close()
+    final.close()
+    return VIDEO_PATH
+
+
+def main() -> None:
+    print("voice:", VOICE)
+    print("ffmpeg:", imageio_ffmpeg.get_ffmpeg_exe())
+    audio_paths = asyncio.run(synthesize_audio())
+    path = build_video(audio_paths)
+    print("VIDEO:", path)
+    print("SIZE_MB:", round(path.stat().st_size / (1024 * 1024), 2))
+
+
+if __name__ == "__main__":
+    main()
