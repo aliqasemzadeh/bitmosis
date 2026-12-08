@@ -17,8 +17,9 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT_DIR = ROOT / "storage" / "app" / "public" / "motion"
 AUDIO_DIR = OUT_DIR / "audio"
 FRAMES_DIR = OUT_DIR / "frames"
-VIDEO_PATH = ROOT / "bitmosis-buy-sell-alert.mp4"
-PUBLIC_VIDEO = OUT_DIR / "bitmosis-buy-sell-alert.mp4"
+VIDEO_PATH = ROOT / "bitmosis-buy-sell-alert-cloud.mp4"
+PUBLIC_VIDEO = OUT_DIR / "bitmosis-buy-sell-alert-cloud.mp4"
+ARTIFACT_VIDEO = Path("/opt/cursor/artifacts/bitmosis-buy-sell-alert-cloud.mp4")
 
 # Male Persian voice (previously Dilara)
 VOICE = "fa-IR-FaridNeural"
@@ -122,6 +123,11 @@ def fa(text: str) -> str:
 def find_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
     if bold:
         candidates = [
+            # Cloud Linux (Noto Arabic family — clear Persian glyphs)
+            "/usr/share/fonts/truetype/noto/NotoSansArabic-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf",
+            "/usr/share/fonts/truetype/noto/NotoKufiArabic-Bold.ttf",
+            # Local Windows
             r"C:\Windows\Fonts\BTitrBd.ttf",
             r"C:\Windows\Fonts\BNazanin.ttf",
             r"C:\Windows\Fonts\BYekan.ttf",
@@ -129,6 +135,9 @@ def find_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFo
         ]
     else:
         candidates = [
+            "/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Regular.ttf",
+            "/usr/share/fonts/truetype/noto/NotoKufiArabic-Regular.ttf",
             r"C:\Windows\Fonts\BNazanin.ttf",
             r"C:\Windows\Fonts\BYekan.ttf",
             r"C:\Windows\Fonts\BMitra.ttf",
@@ -308,6 +317,12 @@ def render_frame(
     img = Image.new("RGB", (W, H), BG)
     draw = ImageDraw.Draw(img)
 
+    # Cloud badge (so local vs cloud versions are visually distinct)
+    cloud_label = fa("رندر فضای ابری")
+    cw = text_width(draw, cloud_label, font_small)
+    draw_rounded_rect(draw, (48, 28, 48 + cw + 28, 58), (28, 70, 120), 8)
+    draw.text((62, 32), cloud_label, font=font_small, fill=(255, 255, 255))
+
     # RTL header
     draw_rtl(draw, "بیت‌موسیس", W - 48, 28, font_brand, ACCENT)
     draw_rtl(draw, scene["title"], W - 48, 88, font_title, TEXT)
@@ -443,17 +458,21 @@ def build_video(audio_paths: list[Path]) -> Path:
 
     os.environ["IMAGEIO_FFMPEG_EXE"] = imageio_ffmpeg.get_ffmpeg_exe()
 
+    PUBLIC_VIDEO.parent.mkdir(parents=True, exist_ok=True)
+    ARTIFACT_VIDEO.parent.mkdir(parents=True, exist_ok=True)
+
     final.write_videofile(
         str(PUBLIC_VIDEO),
         fps=FPS,
         codec="libx264",
         audio_codec="aac",
-        bitrate="4500k",
+        bitrate="6000k",
         logger="bar",
     )
 
-    # copy to project root for easy access
-    VIDEO_PATH.write_bytes(PUBLIC_VIDEO.read_bytes())
+    data = PUBLIC_VIDEO.read_bytes()
+    VIDEO_PATH.write_bytes(data)
+    ARTIFACT_VIDEO.write_bytes(data)
 
     clip.close()
     full_audio.close()
