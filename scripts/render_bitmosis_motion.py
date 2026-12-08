@@ -405,21 +405,32 @@ def render_frame(
 
     def marker(x, y, value, label, color):
         draw.line((x, pad["t"], x, H - pad["b"]), fill=color, width=2)
-        pr = 11 if pulse else 8
+        pr = int((11 if pulse else 8) * SCALE)
         draw.ellipse((x - pr, y - pr, x + pr, y + pr), fill=color)
-        shaped = fa(label)
-        tw = text_width(draw, shaped, font_badge)
-        bw = max(120, tw + 24)
-        draw_rounded_rect(draw, (x - bw / 2, y - 52, x + bw / 2, y - 22), color, 8)
-        draw.text((x - tw / 2, y - 48), shaped, font=font_badge, fill=(255, 255, 255))
+        if label:
+            shaped = fa(label)
+            tw = text_width(draw, shaped, font_badge)
+            bw = max(int(120 * SCALE), tw + int(24 * SCALE))
+            top = int(52 * SCALE)
+            draw_rounded_rect(
+                draw,
+                (x - bw / 2, y - top, x + bw / 2, y - top + int(30 * SCALE)),
+                color,
+                int(8 * SCALE),
+            )
+            draw.text((x - tw / 2, y - top + int(4 * SCALE)), shaped, font=font_badge, fill=(255, 255, 255))
         price = format_usd(value)
         pw = text_width(draw, price, font_small)
-        draw.text((x - pw / 2, y + 16), price, font=font_small, fill=color)
+        draw.text((x - pw / 2, y + int(18 * SCALE)), price, font=font_small, fill=color)
 
     if scene["show_buy"]:
-        marker(buy[0], buy[1], buy[2], "خرید در کف", SUCCESS)
+        # Buy arrow scene already has its own callout; keep marker label only otherwise.
+        buy_label = "" if scene.get("arrow") == "buy" else "خرید در کف"
+        marker(buy[0], buy[1], buy[2], buy_label, SUCCESS)
     if scene["show_sell"]:
-        marker(sell[0], sell[1], sell[2], "هشدار فروش", DANGER)
+        # Sell arrow scene uses the left exit badge; skip duplicate top label.
+        sell_label = "" if scene.get("arrow") == "sell" else "هشدار فروش"
+        marker(sell[0], sell[1], sell[2], sell_label, DANGER)
 
     draw_direction_arrows(draw, scene, coords, buy, sell, pad, font_arrow)
 
