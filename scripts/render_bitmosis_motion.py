@@ -238,6 +238,57 @@ def chart_geometry(reveal: int):
     return coords, buy, sell, ticks, y_at, pad
 
 
+
+def draw_entry_exit_callout(draw, kind, point, pad, font_arrow):
+    """Badge above the marker, or left+horizontal when near the plot top."""
+    x, y, _ = point
+    color = SUCCESS if kind == "buy" else DANGER
+    badge = fa("ورود از اینجا" if kind == "buy" else "خروج از اینجا")
+    tw = text_width(draw, badge, font_arrow)
+    half_h = int(18 * SCALE)
+    pad_x = int(12 * SCALE)
+    gap = int(28 * SCALE)
+    desired_by = y - int((90 if kind == "buy" else 70) * SCALE)
+    min_by = pad["t"] + half_h + int(8 * SCALE)
+    room_above = desired_by >= min_by + int(24 * SCALE)
+    if room_above:
+        bx = max(pad["l"] + int(8 * SCALE), x - tw - int(50 * SCALE))
+        by = desired_by
+        draw_rounded_rect(
+            draw,
+            (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
+            color,
+            int(8 * SCALE),
+        )
+        draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
+        draw_arrow(
+            draw,
+            (bx + tw / 2 + pad_x, by + half_h + int(4 * SCALE)),
+            (x - int(10 * SCALE), y - int(18 * SCALE)),
+            color,
+            width=int(6 * SCALE),
+            head=int(18 * SCALE),
+        )
+    else:
+        bx = max(pad["l"] + int(8 * SCALE), x - tw - gap - int(40 * SCALE))
+        by = y
+        draw_rounded_rect(
+            draw,
+            (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
+            color,
+            int(8 * SCALE),
+        )
+        draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
+        draw_arrow(
+            draw,
+            (bx + tw + pad_x * 2 + int(8 * SCALE), y),
+            (x - int(22 * SCALE), y),
+            color,
+            width=int(6 * SCALE),
+            head=int(18 * SCALE),
+        )
+
+
 def draw_direction_arrows(
     draw: ImageDraw.ImageDraw,
     scene: dict,
@@ -275,29 +326,8 @@ def draw_direction_arrows(
         )
 
     elif kind == "buy":
-        x, y, _ = buy
-        # Badge sits above the floor so the final descent into the low stays visible.
-        badge = fa("ورود از اینجا")
-        tw = text_width(draw, badge, font_arrow)
-        half_h = int(18 * SCALE)
-        pad_x = int(12 * SCALE)
-        bx = max(pad["l"] + int(8 * SCALE), x - tw - int(50 * SCALE))
-        by = max(pad["t"] + half_h + int(8 * SCALE), y - int(90 * SCALE))
-        draw_rounded_rect(
-            draw,
-            (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
-            SUCCESS,
-            int(8 * SCALE),
-        )
-        draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
-        draw_arrow(
-            draw,
-            (bx + tw / 2 + pad_x, by + half_h + int(4 * SCALE)),
-            (x - int(10 * SCALE), y - int(18 * SCALE)),
-            SUCCESS,
-            width=int(6 * SCALE),
-            head=int(18 * SCALE),
-        )
+        draw_entry_exit_callout(draw, "buy", buy, pad, font_arrow)
+
 
     elif kind == "up":
         start_i = max(BUY_INDEX, 0)
@@ -330,29 +360,8 @@ def draw_direction_arrows(
         )
 
     elif kind == "sell":
-        x, y, _ = sell
-        # Badge above-left of the sell point so the price under the marker stays clear.
-        badge = fa("خروج از اینجا")
-        tw = text_width(draw, badge, font_arrow)
-        half_h = int(18 * SCALE)
-        pad_x = int(12 * SCALE)
-        bx = max(pad["l"] + int(8 * SCALE), x - tw - int(50 * SCALE))
-        by = max(pad["t"] + half_h + int(8 * SCALE), y - int(70 * SCALE))
-        draw_rounded_rect(
-            draw,
-            (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
-            DANGER,
-            int(8 * SCALE),
-        )
-        draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
-        draw_arrow(
-            draw,
-            (bx + tw / 2 + pad_x, by + half_h + int(4 * SCALE)),
-            (x - int(10 * SCALE), y - int(18 * SCALE)),
-            DANGER,
-            width=int(6 * SCALE),
-            head=int(18 * SCALE),
-        )
+        draw_entry_exit_callout(draw, "sell", sell, pad, font_arrow)
+
 
     elif kind == "flow":
         # Summary row at the top of the plot, clear of footer buy/sell prices.
@@ -468,27 +477,15 @@ def render_frame(
 
     if scene["show_buy"]:
         buy_label = "" if scene.get("arrow") in {"buy", "flow"} else "خرید در کف"
-        marker(
-            buy[0],
-            buy[1],
-            buy[2],
-            buy_label,
-            SUCCESS,
-            show_price=scene.get("arrow") != "flow",
-        )
+        marker(buy[0], buy[1], buy[2], buy_label, SUCCESS)
     if scene["show_sell"]:
         sell_label = "" if scene.get("arrow") in {"sell", "flow"} else "هشدار فروش"
-        marker(
-            sell[0],
-            sell[1],
-            sell[2],
-            sell_label,
-            DANGER,
-            show_price=scene.get("arrow") != "flow",
-        )
+        marker(sell[0], sell[1], sell[2], sell_label, DANGER)
 
     draw_direction_arrows(draw, scene, coords, buy, sell, pad, font_arrow)
 
+    # Footer stats stay off the flow scene so they never cover marker prices;
+    # trade prices remain visible on the buy/sell markers themselves.
     if scene.get("arrow") != "flow":
         buy_p = PRICE_POINTS[BUY_INDEX]
         sell_p = PRICE_POINTS[SELL_INDEX]
