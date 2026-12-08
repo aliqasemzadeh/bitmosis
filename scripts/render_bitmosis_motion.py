@@ -276,14 +276,13 @@ def draw_direction_arrows(
 
     elif kind == "buy":
         x, y, _ = buy
-        # Left-side callout with scaled badge so 1080p fonts fit.
+        # Badge sits above the floor so the final descent into the low stays visible.
         badge = fa("ورود از اینجا")
         tw = text_width(draw, badge, font_arrow)
-        gap = int(28 * SCALE)
-        bx = max(pad["l"] + int(8 * SCALE), x - tw - gap - int(40 * SCALE))
-        by = y
         half_h = int(18 * SCALE)
         pad_x = int(12 * SCALE)
+        bx = max(pad["l"] + int(8 * SCALE), x - tw - int(50 * SCALE))
+        by = max(pad["t"] + half_h + int(8 * SCALE), y - int(90 * SCALE))
         draw_rounded_rect(
             draw,
             (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
@@ -291,11 +290,10 @@ def draw_direction_arrows(
             int(8 * SCALE),
         )
         draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
-        arrow_start = bx + tw + pad_x * 2 + int(8 * SCALE)
         draw_arrow(
             draw,
-            (arrow_start, y),
-            (x - int(22 * SCALE), y),
+            (bx + tw / 2 + pad_x, by + half_h + int(4 * SCALE)),
+            (x - int(10 * SCALE), y - int(18 * SCALE)),
             SUCCESS,
             width=int(6 * SCALE),
             head=int(18 * SCALE),
@@ -333,14 +331,13 @@ def draw_direction_arrows(
 
     elif kind == "sell":
         x, y, _ = sell
-        # Left-side callout only: keeps price under the marker and arrow shafts visible.
+        # Badge above-left of the sell point so the price under the marker stays clear.
         badge = fa("خروج از اینجا")
         tw = text_width(draw, badge, font_arrow)
-        gap = int(28 * SCALE)
-        bx = max(pad["l"] + int(8 * SCALE), x - tw - gap - int(40 * SCALE))
-        by = y
         half_h = int(18 * SCALE)
         pad_x = int(12 * SCALE)
+        bx = max(pad["l"] + int(8 * SCALE), x - tw - int(50 * SCALE))
+        by = max(pad["t"] + half_h + int(8 * SCALE), y - int(70 * SCALE))
         draw_rounded_rect(
             draw,
             (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
@@ -348,19 +345,18 @@ def draw_direction_arrows(
             int(8 * SCALE),
         )
         draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
-        arrow_start = bx + tw + pad_x * 2 + int(8 * SCALE)
         draw_arrow(
             draw,
-            (arrow_start, y),
-            (x - int(22 * SCALE), y),
+            (bx + tw / 2 + pad_x, by + half_h + int(4 * SCALE)),
+            (x - int(10 * SCALE), y - int(18 * SCALE)),
             DANGER,
             width=int(6 * SCALE),
             head=int(18 * SCALE),
         )
 
     elif kind == "flow":
-        # Centered 1080p summary row inside the panel footer.
-        y = H - int(70 * SCALE)
+        # Summary row at the top of the plot, clear of footer buy/sell prices.
+        y = pad["t"] + int(28 * SCALE)
         centers = [int(W * 0.22), int(W * 0.50), int(W * 0.78)]
         labels = ["خرید در کف", "رشد", "فروش با هشدار"]
         colors = [SUCCESS, ARROW_UP, DANGER]
@@ -449,7 +445,7 @@ def render_frame(
         r = 9
         draw.ellipse((lx - r, ly - r, lx + r, ly + r), fill=LINE)
 
-    def marker(x, y, value, label, color):
+    def marker(x, y, value, label, color, show_price: bool = True):
         draw.line((x, pad["t"], x, H - pad["b"]), fill=color, width=2)
         pr = int((11 if pulse else 8) * SCALE)
         draw.ellipse((x - pr, y - pr, x + pr, y + pr), fill=color)
@@ -465,18 +461,31 @@ def render_frame(
                 int(8 * SCALE),
             )
             draw.text((x - tw / 2, y - top + int(4 * SCALE)), shaped, font=font_badge, fill=(255, 255, 255))
-        price = format_usd(value)
-        pw = text_width(draw, price, font_small)
-        draw.text((x - pw / 2, y + int(18 * SCALE)), price, font=font_small, fill=color)
+        if show_price:
+            price = format_usd(value)
+            pw = text_width(draw, price, font_small)
+            draw.text((x - pw / 2, y + int(18 * SCALE)), price, font=font_small, fill=color)
 
     if scene["show_buy"]:
-        # Buy arrow scene already has its own callout; keep marker label only otherwise.
-        buy_label = "" if scene.get("arrow") == "buy" else "خرید در کف"
-        marker(buy[0], buy[1], buy[2], buy_label, SUCCESS)
+        buy_label = "" if scene.get("arrow") in {"buy", "flow"} else "خرید در کف"
+        marker(
+            buy[0],
+            buy[1],
+            buy[2],
+            buy_label,
+            SUCCESS,
+            show_price=scene.get("arrow") != "flow",
+        )
     if scene["show_sell"]:
-        # Sell arrow scene uses the left exit badge; skip duplicate top label.
-        sell_label = "" if scene.get("arrow") == "sell" else "هشدار فروش"
-        marker(sell[0], sell[1], sell[2], sell_label, DANGER)
+        sell_label = "" if scene.get("arrow") in {"sell", "flow"} else "هشدار فروش"
+        marker(
+            sell[0],
+            sell[1],
+            sell[2],
+            sell_label,
+            DANGER,
+            show_price=scene.get("arrow") != "flow",
+        )
 
     draw_direction_arrows(draw, scene, coords, buy, sell, pad, font_arrow)
 
