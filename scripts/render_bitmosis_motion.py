@@ -20,6 +20,7 @@ FRAMES_DIR = OUT_DIR / "frames"
 VIDEO_PATH = ROOT / "bitmosis-buy-sell-alert-cloud.mp4"
 PUBLIC_VIDEO = OUT_DIR / "bitmosis-buy-sell-alert-cloud.mp4"
 ARTIFACT_VIDEO = Path("/opt/cursor/artifacts/bitmosis-buy-sell-alert-cloud.mp4")
+# Optional cloud-only path; local Windows renders skip it when missing.
 
 # Male Persian voice (previously Dilara)
 VOICE = "fa-IR-FaridNeural"
@@ -259,12 +260,16 @@ def draw_direction_arrows(
 
     elif kind == "buy":
         x, y, _ = buy
-        draw_arrow(draw, (x - 90, y - 70), (x - 14, y - 14), SUCCESS, width=6, head=18)
-        draw_arrow(draw, (x + 90, y - 70), (x + 14, y - 14), SUCCESS, width=6, head=18)
+        # Side arrows end beside the marker so they never cross the top label.
+        draw_arrow(draw, (x - 120, y), (x - 22, y), SUCCESS, width=6, head=18)
+        draw_arrow(draw, (x + 120, y), (x + 22, y), SUCCESS, width=6, head=18)
+        # Place entry badge to the left, above the footer band.
         badge = fa("ورود از اینجا")
         tw = text_width(draw, badge, font_arrow)
-        draw_rounded_rect(draw, (x - tw / 2 - 14, y + 34, x + tw / 2 + 14, y + 66), SUCCESS, 8)
-        draw.text((x - tw / 2, y + 38), badge, font=font_arrow, fill=(255, 255, 255))
+        bx = max(pad["l"] + 8, x - tw - 90)
+        by = min(y - 18, H - pad["b"] - 40)
+        draw_rounded_rect(draw, (bx, by - 16, bx + tw + 24, by + 16), SUCCESS, 8)
+        draw.text((bx + 12, by - 12), badge, font=font_arrow, fill=(255, 255, 255))
 
     elif kind == "up":
         start_i = max(BUY_INDEX, 0)
@@ -286,12 +291,19 @@ def draw_direction_arrows(
 
     elif kind == "sell":
         x, y, _ = sell
-        draw_arrow(draw, (x - 100, y + 60), (x - 16, y + 16), DANGER, width=6, head=18)
-        draw_arrow(draw, (x + 100, y + 60), (x + 16, y + 16), DANGER, width=6, head=18)
+        # Keep arrows and badge inside the panel; sell is near the top-right.
+        left_start = max(pad["l"] + 20, x - 110)
+        right_end = min(W - pad["r"] - 20, x + 80)
+        draw_arrow(draw, (left_start, y + 48), (x - 18, y + 14), DANGER, width=6, head=18)
+        if right_end > x + 30:
+            draw_arrow(draw, (right_end, y + 48), (x + 18, y + 14), DANGER, width=6, head=18)
         badge = fa("خروج از اینجا")
         tw = text_width(draw, badge, font_arrow)
-        draw_rounded_rect(draw, (x - tw / 2 - 14, y - 78, x + tw / 2 + 14, y - 46), DANGER, 8)
-        draw.text((x - tw / 2, y - 74), badge, font=font_arrow, fill=(255, 255, 255))
+        # Badge below the point so it never overlaps the header/subtitle.
+        bx = min(max(pad["l"] + 8, x - tw / 2 - 12), W - pad["r"] - tw - 28)
+        by = min(y + 42, H - pad["b"] - 36)
+        draw_rounded_rect(draw, (bx, by - 16, bx + tw + 24, by + 16), DANGER, 8)
+        draw.text((bx + 12, by - 12), badge, font=font_arrow, fill=(255, 255, 255))
 
     elif kind == "flow":
         y = H - 58
@@ -300,14 +312,20 @@ def draw_direction_arrows(
             (560, "رشد", ARROW_UP),
             (900, "فروش با هشدار", DANGER),
         ]
-        for i, (x, label, color) in enumerate(steps):
+        widths = []
+        for x, label, color in steps:
             shaped = fa(label)
             tw = text_width(draw, shaped, font_arrow)
+            widths.append(tw)
             draw_rounded_rect(draw, (x - tw / 2 - 12, y - 16, x + tw / 2 + 12, y + 16), color, 8)
             draw.text((x - tw / 2, y - 12), shaped, font=font_arrow, fill=(255, 255, 255))
-            if i < len(steps) - 1:
-                nx = steps[i + 1][0]
-                draw_arrow(draw, (x + tw / 2 + 18, y), (nx - 70, y), ACCENT, width=5, head=16)
+        for i in range(len(steps) - 1):
+            x, _, _ = steps[i]
+            nx, _, _ = steps[i + 1]
+            start_x = x + widths[i] / 2 + 16
+            end_x = nx - widths[i + 1] / 2 - 16
+            if end_x > start_x + 20:
+                draw_arrow(draw, (start_x, y), (end_x, y), ACCENT, width=5, head=16)
 
 
 def render_frame(
@@ -413,12 +431,18 @@ def build_video(audio_paths: list[Path]) -> Path:
     font_badge = find_font(20, bold=True)
     font_arrow = find_font(22, bold=True)
 
+    # Drive each scene length from real narration duration (never clip speech).
+    audio_clips = [AudioFileClip(str(p)) for p in audio_paths]
+    for scene, ac in zip(SCENES, audio_clips):
+        scene["seconds"] = max(float(scene["seconds"]), float(ac.duration) + 0.35)
+        print(f"audio sync {scene['id']}: speech={ac.duration:.2f}s -> scene={scene['seconds']:.2f}s")
+
     frame_paths: list[str] = []
     reveal = 1
     frame_i = 0
 
     for scene in SCENES:
-        n_frames = int(scene["seconds"] * FPS)
+        n_frames = max(1, int(round(scene["seconds"] * FPS)))
         target = scene["reveal"]
         start_reveal = reveal
         for f in range(n_frames):
@@ -446,17 +470,15 @@ def build_video(audio_paths: list[Path]) -> Path:
         print(f"scene {scene['id']}: {n_frames} frames, reveal={reveal}, arrow={scene.get('arrow')}")
 
     clip = ImageSequenceClip(frame_paths, fps=FPS)
-    audio_clips = [AudioFileClip(str(p)) for p in audio_paths]
 
     mixed = []
     for scene, ac in zip(SCENES, audio_clips):
         dur = scene["seconds"]
-        if ac.duration > dur:
-            ac = ac.subclipped(0, dur)
-        elif ac.duration < dur:
+        if ac.duration < dur - 0.01:
             silence = AudioClip(lambda t: 0, duration=dur - ac.duration, fps=44100)
-            ac = concatenate_audioclips([ac, silence])
-        mixed.append(ac)
+            mixed.append(concatenate_audioclips([ac, silence]))
+        else:
+            mixed.append(ac)
 
     full_audio = concatenate_audioclips(mixed)
     final = clip.with_audio(full_audio)
@@ -466,7 +488,6 @@ def build_video(audio_paths: list[Path]) -> Path:
     os.environ["IMAGEIO_FFMPEG_EXE"] = imageio_ffmpeg.get_ffmpeg_exe()
 
     PUBLIC_VIDEO.parent.mkdir(parents=True, exist_ok=True)
-    ARTIFACT_VIDEO.parent.mkdir(parents=True, exist_ok=True)
 
     final.write_videofile(
         str(PUBLIC_VIDEO),
@@ -479,7 +500,14 @@ def build_video(audio_paths: list[Path]) -> Path:
 
     data = PUBLIC_VIDEO.read_bytes()
     VIDEO_PATH.write_bytes(data)
-    ARTIFACT_VIDEO.write_bytes(data)
+    # Cloud artifact path is optional so local Windows renders still succeed.
+    try:
+        if ARTIFACT_VIDEO.parent.exists() or ARTIFACT_VIDEO.parent.parent.exists():
+            ARTIFACT_VIDEO.parent.mkdir(parents=True, exist_ok=True)
+            ARTIFACT_VIDEO.write_bytes(data)
+            print("artifact:", ARTIFACT_VIDEO)
+    except OSError as exc:
+        print("skip artifact copy:", exc)
 
     clip.close()
     full_audio.close()
