@@ -270,22 +270,31 @@ def draw_entry_exit_callout(draw, kind, point, pad, font_arrow):
             head=int(18 * SCALE),
         )
     else:
-        bx = max(pad["l"] + int(8 * SCALE), x - tw - gap - int(40 * SCALE))
+        # Keep a shaft longer than the arrowhead so the tip never lands on the badge.
+        head = int(18 * SCALE)
+        start_inset = int(10 * SCALE)
+        end_inset = int(22 * SCALE)
+        min_shaft = head * 2 + int(20 * SCALE)
+        badge_w = tw + pad_x * 2
+        bx = max(
+            pad["l"] + int(8 * SCALE),
+            x - badge_w - start_inset - min_shaft - end_inset,
+        )
         by = y
         draw_rounded_rect(
             draw,
-            (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
+            (bx, by - half_h, bx + badge_w, by + half_h),
             color,
             int(8 * SCALE),
         )
         draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
         draw_arrow(
             draw,
-            (bx + tw + pad_x * 2 + int(8 * SCALE), y),
-            (x - int(22 * SCALE), y),
+            (bx + badge_w + start_inset, y),
+            (x - end_inset, y),
             color,
             width=int(6 * SCALE),
-            head=int(18 * SCALE),
+            head=head,
         )
 
 
