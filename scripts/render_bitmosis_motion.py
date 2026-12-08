@@ -300,19 +300,28 @@ def draw_direction_arrows(
 
     elif kind == "sell":
         x, y, _ = sell
-        # Keep arrows and badge inside the panel; sell is near the top-right.
-        left_start = max(pad["l"] + 20, x - 110)
-        right_end = min(W - pad["r"] - 20, x + 80)
-        draw_arrow(draw, (left_start, y + 48), (x - 18, y + 14), DANGER, width=6, head=18)
-        if right_end > x + 30:
-            draw_arrow(draw, (right_end, y + 48), (x + 18, y + 14), DANGER, width=6, head=18)
+        # Left-side callout only: keeps price under the marker and arrow shafts visible.
         badge = fa("خروج از اینجا")
         tw = text_width(draw, badge, font_arrow)
-        # Badge below the point so it never overlaps the header/subtitle.
-        bx = min(max(pad["l"] + 8, x - tw / 2 - 12), W - pad["r"] - tw - 28)
-        by = min(y + 42, H - pad["b"] - 36)
-        draw_rounded_rect(draw, (bx, by - 16, bx + tw + 24, by + 16), DANGER, 8)
-        draw.text((bx + 12, by - 12), badge, font=font_arrow, fill=(255, 255, 255))
+        gap = int(28 * SCALE)
+        bx = max(pad["l"] + 8, x - tw - gap - int(40 * SCALE))
+        by = y
+        draw_rounded_rect(
+            draw,
+            (bx, by - int(18 * SCALE), bx + tw + int(24 * SCALE), by + int(18 * SCALE)),
+            DANGER,
+            int(8 * SCALE),
+        )
+        draw.text((bx + int(12 * SCALE), by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
+        arrow_start = bx + tw + int(24 * SCALE) + int(8 * SCALE)
+        draw_arrow(
+            draw,
+            (arrow_start, y),
+            (x - int(22 * SCALE), y),
+            DANGER,
+            width=int(6 * SCALE),
+            head=int(18 * SCALE),
+        )
 
     elif kind == "flow":
         y = H - 58
