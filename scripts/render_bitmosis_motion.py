@@ -4,13 +4,14 @@ from __future__ import annotations
 
 import asyncio
 import math
+import subprocess
 from pathlib import Path
 
 import arabic_reshaper
 import edge_tts
 import imageio_ffmpeg
 from bidi.algorithm import get_display
-from moviepy import AudioClip, AudioFileClip, ImageSequenceClip, concatenate_audioclips
+from moviepy import AudioClip, AudioFileClip, concatenate_audioclips
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,8 +26,10 @@ ARTIFACT_VIDEO = Path("/opt/cursor/artifacts/bitmosis-buy-sell-alert-cloud.mp4")
 # Male Persian voice (previously Dilara)
 VOICE = "fa-IR-FaridNeural"
 
-W, H = 1280, 720
+# Native 1080p keeps Persian text and chart edges sharp in artifacts.
+W, H = 1920, 1080
 FPS = 30
+SCALE = 1.5  # layout scaled from the original 1280x720 design
 BG = (12, 16, 22)
 PANEL = (18, 24, 34)
 LINE = (56, 132, 255)
@@ -208,7 +211,12 @@ def draw_arrow(
 
 
 def chart_geometry(reveal: int):
-    pad = {"l": 90, "r": 40, "t": 180, "b": 100}
+    pad = {
+        "l": int(90 * SCALE),
+        "r": int(40 * SCALE),
+        "t": int(180 * SCALE),
+        "b": int(100 * SCALE),
+    }
     plot_w = W - pad["l"] - pad["r"]
     plot_h = H - pad["t"] - pad["b"]
     count = max(1, min(reveal, len(PRICE_POINTS)))
@@ -345,16 +353,27 @@ def render_frame(
     # Cloud badge (so local vs cloud versions are visually distinct)
     cloud_label = fa("رندر فضای ابری")
     cw = text_width(draw, cloud_label, font_small)
-    draw_rounded_rect(draw, (48, 28, 48 + cw + 28, 58), (28, 70, 120), 8)
-    draw.text((62, 32), cloud_label, font=font_small, fill=(255, 255, 255))
+    pad_x = int(48 * SCALE)
+    draw_rounded_rect(
+        draw,
+        (pad_x, int(28 * SCALE), pad_x + cw + int(28 * SCALE), int(58 * SCALE)),
+        (28, 70, 120),
+        int(8 * SCALE),
+    )
+    draw.text((pad_x + int(14 * SCALE), int(32 * SCALE)), cloud_label, font=font_small, fill=(255, 255, 255))
 
     # RTL header
-    draw_rtl(draw, "بیت‌موسیس", W - 48, 28, font_brand, ACCENT)
-    draw_rtl(draw, scene["title"], W - 48, 88, font_title, TEXT)
-    draw_rtl(draw, scene["line"], W - 48, 132, font_body, MUTED)
+    draw_rtl(draw, "بیت‌موسیس", W - pad_x, int(28 * SCALE), font_brand, ACCENT)
+    draw_rtl(draw, scene["title"], W - pad_x, int(88 * SCALE), font_title, TEXT)
+    draw_rtl(draw, scene["line"], W - pad_x, int(132 * SCALE), font_body, MUTED)
 
     # panel
-    draw_rounded_rect(draw, (36, 168, W - 36, H - 36), PANEL, radius=16)
+    draw_rounded_rect(
+        draw,
+        (int(36 * SCALE), int(168 * SCALE), W - int(36 * SCALE), H - int(36 * SCALE)),
+        PANEL,
+        radius=int(16 * SCALE),
+    )
 
     coords, buy, sell, ticks, y_at, pad = chart_geometry(reveal)
 
@@ -369,9 +388,9 @@ def render_frame(
             (coords[0][0], H - pad["b"]),
         ]
         draw.polygon(area, fill=(28, 42, 68))
-        draw.line([(c[0], c[1]) for c in coords], fill=LINE, width=4, joint="curve")
+        draw.line([(c[0], c[1]) for c in coords], fill=LINE, width=6, joint="curve")
         lx, ly, _ = coords[-1]
-        r = 6
+        r = 9
         draw.ellipse((lx - r, ly - r, lx + r, ly + r), fill=LINE)
 
     def marker(x, y, value, label, color):
@@ -398,9 +417,10 @@ def render_frame(
         buy_p = PRICE_POINTS[BUY_INDEX]
         sell_p = PRICE_POINTS[SELL_INDEX]
         profit = (sell_p - buy_p) / buy_p * 100
-        draw_rtl(draw, f"خرید: {format_usd(buy_p)}", W - 56, H - 70, font_small, SUCCESS)
-        draw_rtl(draw, f"فروش: {format_usd(sell_p)}", W - 320, H - 70, font_small, DANGER)
-        draw_rtl(draw, f"اختلاف نمونه: +{profit:.1f}%", W - 560, H - 70, font_small, ACCENT)
+        fy = H - int(70 * SCALE)
+        draw_rtl(draw, f"خرید: {format_usd(buy_p)}", W - int(56 * SCALE), fy, font_small, SUCCESS)
+        draw_rtl(draw, f"فروش: {format_usd(sell_p)}", W - int(320 * SCALE), fy, font_small, DANGER)
+        draw_rtl(draw, f"اختلاف نمونه: +{profit:.1f}%", W - int(560 * SCALE), fy, font_small, ACCENT)
 
     return img
 
@@ -424,12 +444,12 @@ def build_video(audio_paths: list[Path]) -> Path:
             old.unlink()
     FRAMES_DIR.mkdir(parents=True, exist_ok=True)
 
-    font_brand = find_font(44, bold=True)
-    font_title = find_font(32, bold=True)
-    font_body = find_font(24)
-    font_small = find_font(20)
-    font_badge = find_font(20, bold=True)
-    font_arrow = find_font(22, bold=True)
+    font_brand = find_font(int(44 * SCALE), bold=True)
+    font_title = find_font(int(32 * SCALE), bold=True)
+    font_body = find_font(int(24 * SCALE))
+    font_small = find_font(int(20 * SCALE))
+    font_badge = find_font(int(20 * SCALE), bold=True)
+    font_arrow = find_font(int(22 * SCALE), bold=True)
 
     # Drive each scene length from real narration duration (never clip speech).
     audio_clips = [AudioFileClip(str(p)) for p in audio_paths]
@@ -437,7 +457,6 @@ def build_video(audio_paths: list[Path]) -> Path:
         scene["seconds"] = max(float(scene["seconds"]), float(ac.duration) + 0.35)
         print(f"audio sync {scene['id']}: speech={ac.duration:.2f}s -> scene={scene['seconds']:.2f}s")
 
-    frame_paths: list[str] = []
     reveal = 1
     frame_i = 0
 
@@ -463,40 +482,99 @@ def build_video(audio_paths: list[Path]) -> Path:
                 font_arrow,
             )
             path = FRAMES_DIR / f"frame_{frame_i:05d}.png"
-            img.save(path)
-            frame_paths.append(str(path))
+            # PNG compress_level=1 keeps encode input sharp and speeds disk IO.
+            img.save(path, compress_level=1)
             frame_i += 1
         reveal = target
         print(f"scene {scene['id']}: {n_frames} frames, reveal={reveal}, arrow={scene.get('arrow')}")
 
-    clip = ImageSequenceClip(frame_paths, fps=FPS)
-
-    mixed = []
-    for scene, ac in zip(SCENES, audio_clips):
-        dur = scene["seconds"]
-        if ac.duration < dur - 0.01:
-            silence = AudioClip(lambda t: 0, duration=dur - ac.duration, fps=44100)
-            mixed.append(concatenate_audioclips([ac, silence]))
-        else:
-            mixed.append(ac)
-
-    full_audio = concatenate_audioclips(mixed)
-    final = clip.with_audio(full_audio)
-
-    import os
-
-    os.environ["IMAGEIO_FFMPEG_EXE"] = imageio_ffmpeg.get_ffmpeg_exe()
-
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     PUBLIC_VIDEO.parent.mkdir(parents=True, exist_ok=True)
 
-    final.write_videofile(
-        str(PUBLIC_VIDEO),
-        fps=FPS,
-        codec="libx264",
-        audio_codec="aac",
-        bitrate="6000k",
-        logger="bar",
+    # Build a continuous narration track with ffmpeg (pad each clip to scene length).
+    concat_list = OUT_DIR / "audio_concat.txt"
+    padded_paths: list[Path] = []
+    for scene, src in zip(SCENES, audio_paths):
+        padded = OUT_DIR / f"{scene['id']}_padded.wav"
+        # apad + trim keeps full speech and fills remaining scene time with silence.
+        subprocess.run(
+            [
+                ffmpeg,
+                "-y",
+                "-i",
+                str(src),
+                "-af",
+                f"apad=whole_dur={scene['seconds']}",
+                "-t",
+                str(scene["seconds"]),
+                "-ar",
+                "44100",
+                "-ac",
+                "2",
+                str(padded),
+            ],
+            check=True,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        padded_paths.append(padded)
+    concat_list.write_text(
+        "".join(f"file '{p.resolve()}'\n" for p in padded_paths),
+        encoding="utf-8",
     )
+    audio_path = OUT_DIR / "narration.wav"
+    subprocess.run(
+        [
+            ffmpeg,
+            "-y",
+            "-f",
+            "concat",
+            "-safe",
+            "0",
+            "-i",
+            str(concat_list),
+            "-c",
+            "copy",
+            str(audio_path),
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+    # Encode outside MoviePy so CRF/x264 tune actually stick for sharp UI text.
+    cmd = [
+        ffmpeg,
+        "-y",
+        "-framerate",
+        str(FPS),
+        "-i",
+        str(FRAMES_DIR / "frame_%05d.png"),
+        "-i",
+        str(audio_path),
+        "-c:v",
+        "libx264",
+        "-preset",
+        "slow",
+        "-tune",
+        "animation",
+        "-crf",
+        "12",
+        "-pix_fmt",
+        "yuv420p",
+        "-x264-params",
+        "aq-mode=3:aq-strength=1.3:deblock=-2,-2:psy-rd=1.2,0.2",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "192k",
+        "-shortest",
+        "-movflags",
+        "+faststart",
+        str(PUBLIC_VIDEO),
+    ]
+    print("ffmpeg:", " ".join(cmd))
+    subprocess.run(cmd, check=True)
 
     data = PUBLIC_VIDEO.read_bytes()
     VIDEO_PATH.write_bytes(data)
@@ -505,15 +583,12 @@ def build_video(audio_paths: list[Path]) -> Path:
         if ARTIFACT_VIDEO.parent.exists() or ARTIFACT_VIDEO.parent.parent.exists():
             ARTIFACT_VIDEO.parent.mkdir(parents=True, exist_ok=True)
             ARTIFACT_VIDEO.write_bytes(data)
-            print("artifact:", ARTIFACT_VIDEO)
+            print("artifact:", ARTIFACT_VIDEO, "bytes", len(data))
     except OSError as exc:
         print("skip artifact copy:", exc)
 
-    clip.close()
-    full_audio.close()
     for ac in audio_clips:
         ac.close()
-    final.close()
     return VIDEO_PATH
 
 
