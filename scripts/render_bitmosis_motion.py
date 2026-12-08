@@ -254,49 +254,82 @@ def draw_direction_arrows(
     if kind == "down":
         a = coords[max(0, len(coords) // 4)]
         b = coords[min(len(coords) - 1, (len(coords) * 3) // 4)]
-        draw_arrow(draw, (a[0], a[1] - 8), (b[0], b[1] + 8), ARROW_DOWN, width=7, head=22)
-        shaped = fa("ریزش قیمت")
-        tw = text_width(draw, shaped, font_arrow)
-        draw.text((b[0] - tw / 2, b[1] + 18), shaped, font=font_arrow, fill=ARROW_DOWN)
         draw_arrow(
             draw,
-            (W - 90, pad["t"] + 30),
-            (W - 90, H - pad["b"] - 40),
+            (a[0], a[1] - int(8 * SCALE)),
+            (b[0], b[1] + int(8 * SCALE)),
             ARROW_DOWN,
-            width=8,
-            head=24,
+            width=int(7 * SCALE),
+            head=int(22 * SCALE),
+        )
+        shaped = fa("ریزش قیمت")
+        tw = text_width(draw, shaped, font_arrow)
+        draw.text((b[0] - tw / 2, b[1] + int(18 * SCALE)), shaped, font=font_arrow, fill=ARROW_DOWN)
+        draw_arrow(
+            draw,
+            (W - int(90 * SCALE), pad["t"] + int(30 * SCALE)),
+            (W - int(90 * SCALE), H - pad["b"] - int(40 * SCALE)),
+            ARROW_DOWN,
+            width=int(8 * SCALE),
+            head=int(24 * SCALE),
         )
 
     elif kind == "buy":
         x, y, _ = buy
-        # Side arrows end beside the marker so they never cross the top label.
-        draw_arrow(draw, (x - 120, y), (x - 22, y), SUCCESS, width=6, head=18)
-        draw_arrow(draw, (x + 120, y), (x + 22, y), SUCCESS, width=6, head=18)
-        # Place entry badge to the left, above the footer band.
+        # Left-side callout with scaled badge so 1080p fonts fit.
         badge = fa("ورود از اینجا")
         tw = text_width(draw, badge, font_arrow)
-        bx = max(pad["l"] + 8, x - tw - 90)
-        by = min(y - 18, H - pad["b"] - 40)
-        draw_rounded_rect(draw, (bx, by - 16, bx + tw + 24, by + 16), SUCCESS, 8)
-        draw.text((bx + 12, by - 12), badge, font=font_arrow, fill=(255, 255, 255))
+        gap = int(28 * SCALE)
+        bx = max(pad["l"] + int(8 * SCALE), x - tw - gap - int(40 * SCALE))
+        by = y
+        half_h = int(18 * SCALE)
+        pad_x = int(12 * SCALE)
+        draw_rounded_rect(
+            draw,
+            (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
+            SUCCESS,
+            int(8 * SCALE),
+        )
+        draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
+        arrow_start = bx + tw + pad_x * 2 + int(8 * SCALE)
+        draw_arrow(
+            draw,
+            (arrow_start, y),
+            (x - int(22 * SCALE), y),
+            SUCCESS,
+            width=int(6 * SCALE),
+            head=int(18 * SCALE),
+        )
 
     elif kind == "up":
         start_i = max(BUY_INDEX, 0)
         if len(coords) > start_i + 2:
             a = coords[start_i]
             b = coords[-1]
-            draw_arrow(draw, (a[0] + 10, a[1] - 6), (b[0] - 8, b[1] + 4), ARROW_UP, width=7, head=22)
+            draw_arrow(
+                draw,
+                (a[0] + int(10 * SCALE), a[1] - int(6 * SCALE)),
+                (b[0] - int(8 * SCALE), b[1] + int(4 * SCALE)),
+                ARROW_UP,
+                width=int(7 * SCALE),
+                head=int(22 * SCALE),
+            )
         draw_arrow(
             draw,
-            (W - 90, H - pad["b"] - 40),
-            (W - 90, pad["t"] + 30),
+            (W - int(90 * SCALE), H - pad["b"] - int(40 * SCALE)),
+            (W - int(90 * SCALE), pad["t"] + int(30 * SCALE)),
             ARROW_UP,
-            width=8,
-            head=24,
+            width=int(8 * SCALE),
+            head=int(24 * SCALE),
         )
         shaped = fa("رشد قیمت")
         tw = text_width(draw, shaped, font_arrow)
-        draw.text((W - 100 - tw, pad["t"] + 36), shaped, font=font_arrow, fill=ARROW_UP)
+        draw.text(
+            (W - int(100 * SCALE) - tw, pad["t"] + int(36 * SCALE)),
+            shaped,
+            font=font_arrow,
+            fill=ARROW_UP,
+        )
 
     elif kind == "sell":
         x, y, _ = sell
@@ -304,16 +337,18 @@ def draw_direction_arrows(
         badge = fa("خروج از اینجا")
         tw = text_width(draw, badge, font_arrow)
         gap = int(28 * SCALE)
-        bx = max(pad["l"] + 8, x - tw - gap - int(40 * SCALE))
+        bx = max(pad["l"] + int(8 * SCALE), x - tw - gap - int(40 * SCALE))
         by = y
+        half_h = int(18 * SCALE)
+        pad_x = int(12 * SCALE)
         draw_rounded_rect(
             draw,
-            (bx, by - int(18 * SCALE), bx + tw + int(24 * SCALE), by + int(18 * SCALE)),
+            (bx, by - half_h, bx + tw + pad_x * 2, by + half_h),
             DANGER,
             int(8 * SCALE),
         )
-        draw.text((bx + int(12 * SCALE), by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
-        arrow_start = bx + tw + int(24 * SCALE) + int(8 * SCALE)
+        draw.text((bx + pad_x, by - int(14 * SCALE)), badge, font=font_arrow, fill=(255, 255, 255))
+        arrow_start = bx + tw + pad_x * 2 + int(8 * SCALE)
         draw_arrow(
             draw,
             (arrow_start, y),
@@ -324,26 +359,37 @@ def draw_direction_arrows(
         )
 
     elif kind == "flow":
-        y = H - 58
-        steps = [
-            (220, "خرید در کف", SUCCESS),
-            (560, "رشد", ARROW_UP),
-            (900, "فروش با هشدار", DANGER),
-        ]
+        # Centered 1080p summary row inside the panel footer.
+        y = H - int(70 * SCALE)
+        centers = [int(W * 0.22), int(W * 0.50), int(W * 0.78)]
+        labels = ["خرید در کف", "رشد", "فروش با هشدار"]
+        colors = [SUCCESS, ARROW_UP, DANGER]
+        half_h = int(20 * SCALE)
+        pad_x = int(14 * SCALE)
         widths = []
-        for x, label, color in steps:
+        for x, label, color in zip(centers, labels, colors):
             shaped = fa(label)
             tw = text_width(draw, shaped, font_arrow)
             widths.append(tw)
-            draw_rounded_rect(draw, (x - tw / 2 - 12, y - 16, x + tw / 2 + 12, y + 16), color, 8)
-            draw.text((x - tw / 2, y - 12), shaped, font=font_arrow, fill=(255, 255, 255))
-        for i in range(len(steps) - 1):
-            x, _, _ = steps[i]
-            nx, _, _ = steps[i + 1]
-            start_x = x + widths[i] / 2 + 16
-            end_x = nx - widths[i + 1] / 2 - 16
-            if end_x > start_x + 20:
-                draw_arrow(draw, (start_x, y), (end_x, y), ACCENT, width=5, head=16)
+            draw_rounded_rect(
+                draw,
+                (x - tw / 2 - pad_x, y - half_h, x + tw / 2 + pad_x, y + half_h),
+                color,
+                int(8 * SCALE),
+            )
+            draw.text((x - tw / 2, y - int(14 * SCALE)), shaped, font=font_arrow, fill=(255, 255, 255))
+        for i in range(len(centers) - 1):
+            start_x = centers[i] + widths[i] / 2 + pad_x + int(10 * SCALE)
+            end_x = centers[i + 1] - widths[i + 1] / 2 - pad_x - int(10 * SCALE)
+            if end_x > start_x + int(20 * SCALE):
+                draw_arrow(
+                    draw,
+                    (start_x, y),
+                    (end_x, y),
+                    ACCENT,
+                    width=int(5 * SCALE),
+                    head=int(16 * SCALE),
+                )
 
 
 def render_frame(
