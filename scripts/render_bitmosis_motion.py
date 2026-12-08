@@ -116,8 +116,15 @@ SCENES = [
 
 
 def fa(text: str) -> str:
-    """Shape and reorder Persian text for correct PIL rendering."""
-    return get_display(arabic_reshaper.reshape(text))
+    """Shape Persian text for PIL.
+
+    Linux/Noto: reshape alone is correct.
+    Windows GDI fonts often also need bidi reordering via get_display.
+    """
+    reshaped = arabic_reshaper.reshape(text)
+    if Path("/usr/share/fonts/truetype/noto/NotoSansArabic-Regular.ttf").exists():
+        return reshaped
+    return get_display(reshaped)
 
 
 def find_font(size: int, bold: bool = False) -> ImageFont.FreeTypeFont | ImageFont.ImageFont:
