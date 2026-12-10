@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[Fillable([
     'symbol',
@@ -14,10 +15,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
     'profit',
     'net_profit',
     'trailing_stop_price',
+    'buy_tx_hash',
+    'sell_tx_hash',
+    'trade_amount_in',
+    'trade_amount_out',
 ])]
 class Position extends Model
 {
-    use \Illuminate\Database\Eloquent\SoftDeletes;
+    use SoftDeletes;
 
     public function symbolRelation()
     {

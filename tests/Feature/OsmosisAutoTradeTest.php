@@ -1,0 +1,129 @@
+<?php
+
+use App\Jobs\CheckRecordsSendAlertJob;
+use App\Jobs\TradeHelper\BuySymbolJob;
+use App\Jobs\TradeHelper\SaleSymbolJob;
+use App\Models\Position;
+use App\Models\Record;
+use App\Models\Symbol;
+use App\Services\Osmosis\OsmosisSwapService;
+use Illuminate\Support\Facades\Bus;
+use Illuminate\Support\Facades\Process;
+
+beforeEach(function () {
+    Symbol::create([
+        'title' => 'Bitcoin',
+        'symbol' => 'BTC',
+        'row_number' => 1,
+        'status' => 'active',
+    ]);
+});
+
+test('osmosis swap service skips process when auto trade is disabled', function () {
+    config(['bitmosis.auto_trade.enabled' => false]);
+
+    Process::fake();
+
+    $result = app(OsmosisSwapService::class)->swap('buy');
+
+    expect($result)->toMatchArray([
+        'ok' => false,
+        'error' => 'auto_trade_disabled',
+    ]);
+
+    Process::assertNothingRan();
+});
+
+test('buy symbol job returns early when auto trade is disabled', function () {
+    config(['bitmosis.auto_trade.enabled' => false]);
+
+    Process::fake();
+
+    $record = Record::create(['symbol' => 'BTC', 'price' => 90000]);
+    $position = Position::create([
+        'symbol' => 'BTC',
+        'status' => 'open',
+        'open_record_id' => $record->id,
+    ]);
+
+    (new BuySymbolJob($position->id))->handle(app(OsmosisSwapService::class));
+
+    Process::assertNothingRan();
+    expect($position->fresh()->buy_tx_hash)->toBeNull();
+});
+
+test('opening a position dispatches buy symbol job', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+    ]);
+
+    // Newest-first query becomes [102, 101, 100]: rising confirmation from dip at min
+    Record::create(['symbol' => 'BTC', 'price' => 100]);
+    Record::create(['symbol' => 'BTC', 'price' => 101]);
+    Record::create(['symbol' => 'BTC', 'price' => 102]);
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    expect(Position::where('symbol', 'BTC')->where('status', 'open')->exists())->toBeTrue();
+
+    Bus::assertDispatched(BuySymbolJob::class);
+});
+
+test('closing a position dispatches sale symbol job', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+        'bitmosis.profit_target' => 1.0,
+        'bitmosis.quick_profit_target' => 0,
+    ]);
+
+    $openRecord = Record::create(['symbol' => 'BTC', 'price' => 100]);
+    $position = Position::create([
+        'symbol' => 'BTC',
+        'status' => 'open',
+        'open_record_id' => $openRecord->id,
+    ]);
+
+    // Falling prices then a profitable latest tick (not a buy reversal)
+    Record::create(['symbol' => 'BTC', 'price' => 99]);
+    Record::create(['symbol' => 'BTC', 'price' => 98]);
+    Record::create(['symbol' => 'BTC', 'price' => 102]); // +2% >= profit_target
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    expect($position->fresh()->status)->toBe('close');
+    Bus::assertDispatched(SaleSymbolJob::class, fn (SaleSymbolJob $job) => $job->positionId === $position->id);
+});
+
+test('buy symbol job stores tx hash when swap succeeds', function () {
+    config(['bitmosis.auto_trade.enabled' => true]);
+
+    Process::fake([
+        '*' => Process::result(json_encode([
+            'ok' => true,
+            'txHash' => 'ABC123',
+            'amountIn' => '1000000',
+            'amountOutEstimated' => '10',
+        ])),
+    ]);
+
+    $record = Record::create(['symbol' => 'BTC', 'price' => 90000]);
+    $position = Position::create([
+        'symbol' => 'BTC',
+        'status' => 'open',
+        'open_record_id' => $record->id,
+    ]);
+
+    (new BuySymbolJob($position->id))->handle(app(OsmosisSwapService::class));
+
+    $position->refresh();
+
+    expect($position->buy_tx_hash)->toBe('ABC123')
+        ->and($position->trade_amount_in)->toBe('1000000')
+        ->and($position->trade_amount_out)->toBe('10');
+});

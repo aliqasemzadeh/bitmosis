@@ -1,10 +1,11 @@
 <?php
+
 return [
     'range_checker' => 60 * 12, // 1 hour × 60 minutes
     'ema_period' => 240,
     'taapi_api_key' => env('TAAPI_API_KEY'),
     'alerts' => [
-        'sms', 'telegram', 'bale'
+        'sms', 'telegram', 'bale',
     ],
     'proxy' => [
         'url' => env('HTTP_PROXY_URL'),
@@ -34,4 +35,28 @@ return [
 
     // Fee percentage: to be deducted from profit
     'fee_percentage' => env('FEE_PERCENTAGE', 0.05),
+
+    // Live Osmosis auto-trade (pool 3502: allUSDC <-> allBTC)
+    'auto_trade' => [
+        'enabled' => env('AUTO_TRADE_ENABLED', false),
+        'node_binary' => env('OSMOSIS_NODE_BINARY', 'node'),
+        'timeout' => env('OSMOSIS_TRADE_TIMEOUT', 120),
+        'rpc' => env('OSMOSIS_RPC', 'https://rpc.osmosis.zone'),
+        'lcd' => env('OSMOSIS_LCD', 'https://lcd.osmosis.zone'),
+        'pool_id' => env('OSMOSIS_POOL_ID', 3502),
+        'wallet_auth' => env('OSMOSIS_WALLET_AUTH', 'mnemonic'), // mnemonic | private_key
+        'mnemonic' => env('OSMOSIS_MNEMONIC'),
+        'private_key' => env('OSMOSIS_PRIVATE_KEY'),
+        'slippage_bps' => env('OSMOSIS_SLIPPAGE_BPS', 100),
+        'gas_fee' => env('OSMOSIS_GAS_FEE', '25000'),
+        'gas_limit' => env('OSMOSIS_GAS_LIMIT', '500000'),
+        'all_usdc_denom' => env(
+            'OSMOSIS_ALL_USDC_DENOM',
+            'factory/osmo147h5x9pcj7lm0cttlaefx6sqq5vdfnmwfcqxkmjd7exqm9gc7grqhr75m0/alloyed/allUSDC'
+        ),
+        'all_btc_denom' => env(
+            'OSMOSIS_ALL_BTC_DENOM',
+            'factory/osmo1z6r6qdknhgsc0zeracktgpcxf43j6sekq07nw8sxduc9lg0qjjlqfu25e3/alloyed/allBTC'
+        ),
+    ],
 ];

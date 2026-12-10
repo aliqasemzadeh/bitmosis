@@ -2,6 +2,8 @@
 
 namespace App\Jobs;
 
+use App\Jobs\TradeHelper\SaleSymbolJob;
+use App\Models\Position;
 use App\Models\Record;
 use App\Models\Symbol;
 use App\Traits\BuildsAlertMessages;
@@ -11,9 +13,6 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
-use App\Jobs\CheckRecordsSendAlertJob;
-use App\Models\Position;
-use App\Jobs\SendNotificationJob;
 
 class GetPriceRecordJob implements ShouldQueue
 {
@@ -45,7 +44,7 @@ class GetPriceRecordJob implements ShouldQueue
                 ]);
             }
 
-            $data = $pendingRequest->get("https://public-osmosis-api.numia.xyz/tokens/v2/" . $this->symbol)->json();
+            $data = $pendingRequest->get('https://public-osmosis-api.numia.xyz/tokens/v2/'.$this->symbol)->json();
 
             $price = $this->resolvePrice($data, (int) $symbol->row_number);
 
@@ -55,16 +54,16 @@ class GetPriceRecordJob implements ShouldQueue
                 return;
             }
 
-            $record = new Record();
+            $record = new Record;
             $record->symbol = $this->symbol;
             $record->price = $price;
             $record->save();
 
-            Cache::forget('symbol_latest_record_' . $this->symbol);
+            Cache::forget('symbol_latest_record_'.$this->symbol);
 
             $this->handleClosePosition($record);
         } catch (\Exception $e) {
-            Log::error("GetPriceRecordJob: " . $e->getMessage());
+            Log::error('GetPriceRecordJob: '.$e->getMessage());
         }
     }
 
@@ -102,11 +101,11 @@ class GetPriceRecordJob implements ShouldQueue
             ->with(['openRecord'])
             ->first();
 
-        if (!$openPosition) {
+        if (! $openPosition) {
             return;
         }
 
-        $openPrice    = (float) $openPosition->openRecord->price;
+        $openPrice = (float) $openPosition->openRecord->price;
         $currentPrice = (float) $record->price;
 
         if ($openPrice <= 0) {
@@ -120,6 +119,7 @@ class GetPriceRecordJob implements ShouldQueue
         $liquidationLoss = (float) config('bitmosis.liquidation_loss', -7.0);
         if ($profitPct <= $liquidationLoss) {
             $this->liquidatePosition($openPosition, $record, $profitPct);
+
             return;
         }
 
@@ -144,6 +144,7 @@ class GetPriceRecordJob implements ShouldQueue
 
                 if ($currentPrice <= $trailingStopPrice) {
                     $this->closePosition($openPosition, $record, $profitPct, 'Trailing Stop');
+
                     return;
                 }
             }
@@ -160,11 +161,13 @@ class GetPriceRecordJob implements ShouldQueue
         $netProfit = $profit - ($profit * $feePercentage / 100);
 
         $position->update([
-            'status'          => 'close',
+            'status' => 'close',
             'close_record_id' => $record->id,
-            'profit'          => $profit,
-            'net_profit'      => $netProfit,
+            'profit' => $profit,
+            'net_profit' => $netProfit,
         ]);
+
+        SaleSymbolJob::dispatch($position->id);
 
         $currentPrice = (float) $record->price;
         Log::info("[{$this->symbol}] Position CLOSED ({$reason}) at record {$record->id}. Profit: {$profit}%, Net Profit: {$netProfit}%");
@@ -179,11 +182,13 @@ class GetPriceRecordJob implements ShouldQueue
         $netProfit = $profit - ($profit * $feePercentage / 100);
 
         $position->update([
-            'status'               => 'liquidated',
+            'status' => 'liquidated',
             'liquidated_record_id' => $record->id,
-            'profit'               => $profit,
-            'net_profit'           => $netProfit,
+            'profit' => $profit,
+            'net_profit' => $netProfit,
         ]);
+
+        SaleSymbolJob::dispatch($position->id);
 
         $currentPrice = (float) $record->price;
         Log::info("[{$this->symbol}] Position LIQUIDATED (Hard Stop) at record {$record->id}. Loss: {$profit}%, Net Profit: {$netProfit}%");

@@ -86,8 +86,14 @@ Copy `.env.example` and set the values you need. Important keys:
 | `TRAILING_STOP` | Trailing stop % (`0` = disabled) |
 | `LIQUIDATION_LOSS` | Hard stop-loss % (default `-0.1`) |
 | `FEE_PERCENTAGE` | Fee deducted from profit (default `0.05`) |
+| `AUTO_TRADE_ENABLED` | Live Osmosis swaps on position open/close (`false` by default) |
+| `OSMOSIS_WALLET_AUTH` | `mnemonic` or `private_key` |
+| `OSMOSIS_MNEMONIC` / `OSMOSIS_PRIVATE_KEY` | Wallet credentials (never commit) |
+| `OSMOSIS_POOL_ID` | Swap pool (default `3502` allBTC/allUSDC) |
+| `OSMOSIS_RPC` | Osmosis RPC endpoint |
 
-Never commit real tokens, API keys, or chat IDs. Keep them only in `.env`.
+Never commit real tokens, API keys, mnemonic, private keys, or chat IDs. Keep them only in `.env`.
+
 
 ## Scheduled jobs
 

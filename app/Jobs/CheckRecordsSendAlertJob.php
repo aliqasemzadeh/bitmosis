@@ -2,7 +2,8 @@
 
 namespace App\Jobs;
 
-use App\Jobs\SendNotificationJob;
+use App\Jobs\TradeHelper\BuySymbolJob;
+use App\Jobs\TradeHelper\SaleSymbolJob;
 use App\Models\Position;
 use App\Models\Record;
 use App\Models\Symbol;
@@ -26,7 +27,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $this->setFaLocale();
 
         $symbol = Symbol::where('symbol', $this->symbol)->first();
-        if (!$symbol || $symbol->status !== 'active') {
+        if (! $symbol || $symbol->status !== 'active') {
             return;
         }
 
@@ -59,7 +60,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
         // 2) Sell signal: price is at the N-period high (manual/indicator-based)
         $max = $records->max('price');
-        $isMax = ($max !== null && bccomp((string)$record->price, (string)$max) === 0);
+        $isMax = ($max !== null && bccomp((string) $record->price, (string) $max) === 0);
         if ($isMax && $records->count() > 1) {
             $signals[] = 'sell';
             Log::info("[{$this->symbol}] SELL signal — price at period high {$record->price}");
@@ -73,12 +74,12 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
             for ($i = 0; $i < $recentRecords->count() - 1; $i++) {
                 $current = $recentRecords->get($i)->price;
-                $next    = $recentRecords->get($i + 1)->price;
+                $next = $recentRecords->get($i + 1)->price;
 
-                if (bccomp((string)$current, (string)$next) <= 0) {
+                if (bccomp((string) $current, (string) $next) <= 0) {
                     $isStrongRise = false;
                 }
-                if (bccomp((string)$current, (string)$next) >= 0) {
+                if (bccomp((string) $current, (string) $next) >= 0) {
                     $isStrongFall = false;
                 }
             }
@@ -114,7 +115,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $max = $records->max('price');
 
         // Avoid buying in a flat market
-        if ($min !== null && $max !== null && bccomp((string)$min, (string)$max) === 0) {
+        if ($min !== null && $max !== null && bccomp((string) $min, (string) $max) === 0) {
             return false;
         }
 
@@ -123,7 +124,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         // We need: record[confirmationCandles] is the dip (close to min), and
         //          records[0..confirmationCandles-1] are consecutively rising
         $dipRecord = $records->get($confirmationCandles);
-        if (!$dipRecord) {
+        if (! $dipRecord) {
             return false;
         }
 
@@ -148,11 +149,11 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             $newer = $records->get($i);
             $older = $records->get($i + 1);
 
-            if (!$newer || !$older) {
+            if (! $newer || ! $older) {
                 return false;
             }
 
-            if (bccomp((string)$newer->price, (string)$older->price) <= 0) {
+            if (bccomp((string) $newer->price, (string) $older->price) <= 0) {
                 // Not rising — reversal not confirmed
                 return false;
             }
@@ -169,26 +170,29 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             ->first();
 
         // ── OPEN A NEW POSITION ─────────────────────────────────────────
-        if (!$openPosition) {
+        if (! $openPosition) {
             if (in_array('buy', $signals)) {
-                Position::create([
-                    'symbol'             => $this->symbol,
-                    'status'             => 'open',
-                    'open_record_id'     => $record->id,
+                $position = Position::create([
+                    'symbol' => $this->symbol,
+                    'status' => 'open',
+                    'open_record_id' => $record->id,
                     'trailing_stop_price' => null, // will be set by GetPriceRecordJob
                 ]);
                 Log::info("[{$this->symbol}] Position OPENED at record {$record->id} price {$record->price}");
 
+                BuySymbolJob::dispatch($position->id);
+
                 [$sms, $rich] = $this->openedAlertMessages($this->symbol, (float) $record->price);
                 SendNotificationJob::dispatch($sms, $rich);
             }
+
             return;
         }
 
         // ── MANAGE EXISTING POSITION ────────────────────────────────────
-        $openPrice    = (float) $openPosition->openRecord->price;
+        $openPrice = (float) $openPosition->openRecord->price;
         $currentPrice = (float) $record->price;
-        $profitPct    = $openPrice > 0 ? (($currentPrice - $openPrice) / $openPrice) * 100 : 0;
+        $profitPct = $openPrice > 0 ? (($currentPrice - $openPrice) / $openPrice) * 100 : 0;
 
         // 1) Take-profit: close when profit target reached
         $profitTarget = (float) config('bitmosis.profit_target', 1.0);
@@ -196,11 +200,13 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
         if ($profitPct >= $profitTarget) {
             $this->closePosition($openPosition, $record, $profitPct, 'Profit Target');
+
             return;
         }
 
         if ($quickProfitTarget > 0 && $profitPct >= $quickProfitTarget) {
             $this->closePosition($openPosition, $record, $profitPct, 'Quick Profit Target');
+
             return;
         }
 
@@ -209,6 +215,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             // Only close on sell signal if we are in profit (avoid selling at a loss due to indicator)
             if ($profitPct > 0) {
                 $this->closePosition($openPosition, $record, $profitPct, 'Sell Signal');
+
                 return;
             }
             Log::info("[{$this->symbol}] Sell signal ignored — position is at loss ({$profitPct}%), waiting for trailing stop.");
@@ -223,11 +230,13 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $netProfit = $profit - ($profit * $feePercentage / 100);
 
         $position->update([
-            'status'          => 'close',
+            'status' => 'close',
             'close_record_id' => $record->id,
-            'profit'          => $profit,
-            'net_profit'      => $netProfit,
+            'profit' => $profit,
+            'net_profit' => $netProfit,
         ]);
+
+        SaleSymbolJob::dispatch($position->id);
 
         $currentPrice = (float) $record->price;
         Log::info("[{$this->symbol}] Position CLOSED ({$reason}) at record {$record->id}. Profit: {$profit}%, Net Profit: {$netProfit}%");
