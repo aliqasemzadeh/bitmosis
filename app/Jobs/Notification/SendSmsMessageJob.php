@@ -5,7 +5,6 @@ namespace App\Jobs\Notification;
 use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -30,10 +29,9 @@ class SendSmsMessageJob implements ShouldQueue
     {
         $this->setFaLocale();
 
-        // Normalize and send SMS via Sabapnovin
         [$originalMobile, $normalizedMobile] = $this->normalizeIranMobile($this->mobile);
 
-        $this->sendViaSabapnovin($normalizedMobile, $this->text, $originalMobile);
+        $this->sendViaSrscrm($normalizedMobile, $this->text, $originalMobile);
     }
 
     /**
@@ -71,36 +69,43 @@ class SendSmsMessageJob implements ShouldQueue
     }
 
     /**
-     * Send SMS via Sabapnovin using provided gateway.
+     * Send SMS via پنل پیامک ستارگان (srscrm.ir).
      */
-    private function sendViaSabapnovin(string $normalizedTo, string $text, string $originalTo): void
+    private function sendViaSrscrm(string $normalizedTo, string $text, string $originalTo): void
     {
         try {
-            $options = ["verify" => false];
+            $options = ['verify' => false];
 
             if (config('sms.proxy.enabled')) {
                 $options['proxy'] = config('sms.proxy.url');
             }
 
-            $request = Http::withoutVerifying()->withOptions($options)->get(
-                sprintf('https://api.sabanovin.com/v1/%s/sms/send.json', (string) config('sms.token')),
-                [
-                    'gateway' => config('sms.name'),
+            $response = Http::withoutVerifying()
+                ->withOptions($options)
+                ->withToken((string) config('sms.token'))
+                ->acceptJson()
+                ->asJson()
+                ->post((string) config('sms.url'), [
                     'to' => $normalizedTo,
-                    'text' => $text.PHP_EOL."لغو۱۱",
-                ]
-            )->json();
+                    'message' => $text.PHP_EOL.'لغو۱۱',
+                    'gateway' => (string) config('sms.name'),
+                ]);
 
-            // Optional: info log and simple auditing
-            Log::info('SMS send attempt via Sabapnovin', [
+            $body = $response->json() ?? [];
+
+            Log::info('SMS send attempt via srscrm', [
                 'to' => $normalizedTo,
                 'original' => $originalTo,
                 'message' => $text,
-                'response' => $request,
+                'http_status' => $response->status(),
+                'response' => $body,
             ]);
 
-            if (($request['status']['code'] ?? 0) != 200) {
-                Log::error('Send SMS Error: '.($request['status']['message'] ?? 'unknown error'));
+            if (! ($body['ok'] ?? false)) {
+                Log::error('Send SMS Error: '.($body['message'] ?? 'unknown error'), [
+                    'code' => $body['code'] ?? null,
+                    'http_status' => $response->status(),
+                ]);
             }
         } catch (\Throwable $e) {
             Log::error('Failed to send SMS: '.$e->getMessage(), [
