@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
-import { DirectSecp256k1HdWallet, DirectSecp256k1Wallet } from '@cosmjs/proto-signing';
-import { stringToPath } from '@cosmjs/crypto';
-import { fromHex } from '@cosmjs/encoding';
+import {
+    DirectSecp256k1HdWallet,
+    DirectSecp256k1Wallet,
+    makeCosmoshubPath,
+} from '@cosmjs/proto-signing';
 import { getSigningOsmosisClient, osmosis } from 'osmojs';
 
 const { createRPCQueryClient } = osmosis.ClientFactory;
@@ -19,6 +21,14 @@ function requiredEnv(name) {
 
 function envOr(name, fallback) {
     return process.env[name] || fallback;
+}
+
+function fromHex(hex) {
+    if (!/^[0-9a-fA-F]*$/.test(hex) || hex.length === 0 || hex.length % 2 !== 0) {
+        throw new Error('Invalid hex private key');
+    }
+
+    return Uint8Array.from(Buffer.from(hex, 'hex'));
 }
 
 function fail(message, extra = {}) {
@@ -48,7 +58,7 @@ async function createSigner() {
 
     return DirectSecp256k1HdWallet.fromMnemonic(mnemonic, {
         prefix,
-        hdPaths: [stringToPath("m/44'/118'/0'/0/0")],
+        hdPaths: [makeCosmoshubPath(0)],
     });
 }
 
