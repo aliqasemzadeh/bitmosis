@@ -39,8 +39,8 @@ return [
     // Liquidation: hard stop-loss percentage (negative) — close with loss if exceeded
     'liquidation_loss' => env('LIQUIDATION_LOSS', -1.0),
 
-    // Fee % per trade side (buy OR sell). Round-trip cost = fee × 2, subtracted from gross profit %.
-    'fee_percentage' => env('FEE_PERCENTAGE', 0.05),
+    // Pool 3502 spread factor (0.01% per swap). Round-trip = fee × 2, subtracted from gross profit %.
+    'fee_percentage' => env('FEE_PERCENTAGE', 0.01),
 
     // Live Osmosis auto-trade (pool 3502: allUSDC <-> allBTC)
     'auto_trade' => [
