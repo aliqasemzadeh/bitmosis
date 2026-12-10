@@ -98,16 +98,21 @@ async function main() {
         const requested = BigInt(requestedAmount);
 
         if (requested > available) {
-            fail('Insufficient balance for requested amount', {
-                address,
-                denomIn,
-                direction,
-                requestedAmount,
-                available: available.toString(),
-            });
+            // After a buy, estimated BTC out can be slightly above the received amount.
+            if (direction === 'sell') {
+                amountIn = available.toString();
+            } else {
+                fail('Insufficient balance for requested amount', {
+                    address,
+                    denomIn,
+                    direction,
+                    requestedAmount,
+                    available: available.toString(),
+                });
+            }
+        } else {
+            amountIn = requested.toString();
         }
-
-        amountIn = requested.toString();
     }
 
     const estimate = await queryClient.osmosis.poolmanager.v1beta1.estimateSinglePoolSwapExactAmountIn({
