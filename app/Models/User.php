@@ -10,7 +10,18 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable([
+    'name',
+    'first_name',
+    'last_name',
+    'mobile',
+    'email',
+    'password',
+    'bale_id',
+    'notify_sms',
+    'notify_bale',
+    'national_code',
+])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -27,6 +38,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'notify_sms' => 'boolean',
+            'notify_bale' => 'boolean',
         ];
     }
 
@@ -35,9 +48,17 @@ class User extends Authenticatable
      */
     public function initials(): string
     {
-        return Str::of($this->name)
+        $name = trim((string) ($this->name ?: trim(($this->first_name ?? '').' '.($this->last_name ?? ''))));
+
+        return Str::of($name)
             ->explode(' ')
-            ->map(fn (string $name) => Str::of($name)->substr(0, 1))
+            ->filter()
+            ->map(fn (string $part) => Str::of($part)->substr(0, 1))
             ->implode('');
+    }
+
+    public function isBaleLinked(): bool
+    {
+        return filled($this->bale_id);
     }
 }
