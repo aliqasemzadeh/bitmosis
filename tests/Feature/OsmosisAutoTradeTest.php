@@ -59,9 +59,13 @@ test('opening a position dispatches buy symbol job', function () {
     config([
         'bitmosis.confirmation_candles' => 2,
         'bitmosis.range_checker' => 10,
+        'bitmosis.ema_period' => 3,
+        'bitmosis.min_bounce_pct' => 0.15,
+        'bitmosis.entry_cooldown_records' => 0,
     ]);
 
     // Newest-first query becomes [102, 101, 100]: rising confirmation from dip at min
+    // Bounce 2%, EMA(3)=101, latest 102 > EMA
     Record::create(['symbol' => 'BTC', 'price' => 100]);
     Record::create(['symbol' => 'BTC', 'price' => 101]);
     Record::create(['symbol' => 'BTC', 'price' => 102]);
@@ -71,6 +75,132 @@ test('opening a position dispatches buy symbol job', function () {
     expect(Position::where('symbol', 'BTC')->where('status', 'open')->exists())->toBeTrue();
 
     Bus::assertDispatched(BuySymbolJob::class);
+});
+
+test('does not open a position with a single record', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+        'bitmosis.ema_period' => 3,
+        'bitmosis.min_bounce_pct' => 0.15,
+        'bitmosis.entry_cooldown_records' => 0,
+    ]);
+
+    Record::create(['symbol' => 'BTC', 'price' => 100]);
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    expect(Position::where('symbol', 'BTC')->exists())->toBeFalse();
+    Bus::assertNotDispatched(BuySymbolJob::class);
+});
+
+test('does not open a position when bounce is below minimum', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+        'bitmosis.ema_period' => 3,
+        'bitmosis.min_bounce_pct' => 0.15,
+        'bitmosis.entry_cooldown_records' => 0,
+    ]);
+
+    // Rising from dip but bounce only 0.1% < 0.15%
+    Record::create(['symbol' => 'BTC', 'price' => 100]);
+    Record::create(['symbol' => 'BTC', 'price' => 100.05]);
+    Record::create(['symbol' => 'BTC', 'price' => 100.1]);
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    expect(Position::where('symbol', 'BTC')->exists())->toBeFalse();
+    Bus::assertNotDispatched(BuySymbolJob::class);
+});
+
+test('does not open a position when price is below EMA', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+        'bitmosis.ema_period' => 3,
+        'bitmosis.min_bounce_pct' => 0.15,
+        'bitmosis.entry_cooldown_records' => 0,
+    ]);
+
+    // Dip+rise confirmed, but latest stays below EMA after prior higher prices
+    Record::create(['symbol' => 'BTC', 'price' => 105]);
+    Record::create(['symbol' => 'BTC', 'price' => 104]);
+    Record::create(['symbol' => 'BTC', 'price' => 100]);
+    Record::create(['symbol' => 'BTC', 'price' => 100.2]);
+    Record::create(['symbol' => 'BTC', 'price' => 100.4]);
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    expect(Position::where('symbol', 'BTC')->exists())->toBeFalse();
+    Bus::assertNotDispatched(BuySymbolJob::class);
+});
+
+test('does not open a position during entry cooldown', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+        'bitmosis.ema_period' => 3,
+        'bitmosis.min_bounce_pct' => 0.15,
+        'bitmosis.entry_cooldown_records' => 5,
+    ]);
+
+    $exitRecord = Record::create(['symbol' => 'BTC', 'price' => 99]);
+    Position::create([
+        'symbol' => 'BTC',
+        'status' => 'close',
+        'open_record_id' => $exitRecord->id,
+        'close_record_id' => $exitRecord->id,
+        'profit' => 1,
+        'net_profit' => 0.9,
+    ]);
+
+    // Valid buy setup, but only 3 records after exit (< cooldown 5)
+    Record::create(['symbol' => 'BTC', 'price' => 100]);
+    Record::create(['symbol' => 'BTC', 'price' => 101]);
+    Record::create(['symbol' => 'BTC', 'price' => 102]);
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    expect(Position::where('symbol', 'BTC')->where('status', 'open')->exists())->toBeFalse();
+    Bus::assertNotDispatched(BuySymbolJob::class);
+});
+
+test('does not close on period high without profit or trailing stop', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+        'bitmosis.profit_target' => 1.0,
+        'bitmosis.quick_profit_target' => 0,
+        'bitmosis.fee_percentage' => 0.05,
+    ]);
+
+    $openRecord = Record::create(['symbol' => 'BTC', 'price' => 100]);
+    $position = Position::create([
+        'symbol' => 'BTC',
+        'status' => 'open',
+        'open_record_id' => $openRecord->id,
+    ]);
+
+    // Latest is period high with net profit > 0 but below profit_target
+    // Old logic would close on sell-at-high; new logic keeps position open
+    Record::create(['symbol' => 'BTC', 'price' => 99]);
+    Record::create(['symbol' => 'BTC', 'price' => 100.5]); // +0.5% gross → +0.4% net
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    expect($position->fresh()->status)->toBe('open');
+    Bus::assertNotDispatched(SaleSymbolJob::class);
 });
 
 test('closing a position dispatches sale symbol job', function () {

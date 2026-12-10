@@ -21,17 +21,23 @@ return [
     // How many consecutive rising candles after a dip to confirm a buy reversal
     'confirmation_candles' => env('CONFIRMATION_CANDLES', 2),
 
+    // Minimum bounce % from dip to latest price required to confirm a buy
+    'min_bounce_pct' => env('MIN_BOUNCE_PCT', 0.15),
+
+    // After close/liquidate, require this many new records before opening again
+    'entry_cooldown_records' => env('ENTRY_COOLDOWN_RECORDS', 5),
+
     // Take profit: close when NET profit (after round-trip fees) reaches this %
     'profit_target' => env('PROFIT_TARGET', 1.0),
 
     // Quick take profit: close when NET profit reaches this % (0 = disabled)
-    'quick_profit_target' => env('QUICK_PROFIT_TARGET', 0.1),
+    'quick_profit_target' => env('QUICK_PROFIT_TARGET', 0),
 
-    // Trailing stop: disabled (set to 0 to skip trailing stop logic)
-    'trailing_stop' => env('TRAILING_STOP', 0),
+    // Trailing stop: % pullback from high watermark (0 = disabled)
+    'trailing_stop' => env('TRAILING_STOP', 0.5),
 
     // Liquidation: hard stop-loss percentage (negative) — close with loss if exceeded
-    'liquidation_loss' => env('LIQUIDATION_LOSS', -0.1),
+    'liquidation_loss' => env('LIQUIDATION_LOSS', -1.0),
 
     // Fee % per trade side (buy OR sell). Round-trip cost = fee × 2, subtracted from gross profit %.
     'fee_percentage' => env('FEE_PERCENTAGE', 0.05),

@@ -7,10 +7,12 @@ use App\Jobs\TradeHelper\SaleSymbolJob;
 use App\Models\Position;
 use App\Models\Record;
 use App\Models\Symbol;
+use App\Services\Trading\PriceIndicators;
 use App\Traits\BuildsAlertMessages;
 use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 
 class CheckRecordsSendAlertJob implements ShouldQueue
@@ -50,23 +52,14 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
         $signals = [];
 
-        // 1) Buy signal: price is at the N-period low AND reversal confirmed
-        //    (i.e. the last `confirmation_candles` records are all rising from the dip)
+        // 1) Buy signal: dip + rising confirmation + min bounce + above EMA
         $buySignal = $this->detectBuyReversal($records);
         if ($buySignal) {
             $signals[] = 'buy';
             Log::info("[{$this->symbol}] BUY signal — reversal confirmed at price {$record->price}");
         }
 
-        // 2) Sell signal: price is at the N-period high (manual/indicator-based)
-        $max = $records->max('price');
-        $isMax = ($max !== null && bccomp((string) $record->price, (string) $max) === 0);
-        if ($isMax && $records->count() > 1) {
-            $signals[] = 'sell';
-            Log::info("[{$this->symbol}] SELL signal — price at period high {$record->price}");
-        }
-
-        // 3) Strong rise/fall trends (informational signals)
+        // 2) Strong rise/fall trends (informational only — do not open/close positions)
         $recentRecords = $records->take(5);
         if ($recentRecords->count() >= 5) {
             $isStrongRise = true;
@@ -97,18 +90,21 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
     /**
      * Detect a buy reversal:
-     * - Current price is the minimum of the full range (or very close to it)
+     * - Dip candle is at (or very close to) the period minimum
      * - The last `confirmation_candles` candles are consecutively rising
-     *   (meaning the dip already happened and we are bouncing back)
+     * - Bounce from dip to latest price meets `min_bounce_pct`
+     * - Latest price is above the EMA trend filter
      */
-    protected function detectBuyReversal($records): bool
+    protected function detectBuyReversal(Collection $records): bool
     {
         $confirmationCandles = (int) config('bitmosis.confirmation_candles', 2);
+        $emaPeriod = (int) config('bitmosis.ema_period', 240);
+        $minBouncePct = (float) config('bitmosis.min_bounce_pct', 0.15);
 
-        // Need at least (confirmation_candles + 1) records to detect a reversal
-        if ($records->count() < $confirmationCandles + 1) {
-            // Fallback: treat single / too-few records as a potential buy
-            return $records->count() === 1;
+        // Need enough records for confirmation AND EMA (no soft fallbacks)
+        $requiredRecords = max($confirmationCandles + 1, $emaPeriod);
+        if ($records->count() < $requiredRecords) {
+            return false;
         }
 
         $min = $records->min('price');
@@ -119,32 +115,28 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             return false;
         }
 
-        // The record right AFTER the last `confirmation_candles` rising ones must be the dip
         // records are newest-first; index 0 = most recent
-        // We need: record[confirmationCandles] is the dip (close to min), and
-        //          records[0..confirmationCandles-1] are consecutively rising
+        // record[confirmationCandles] is the dip; records[0..confirmationCandles-1] must rise
         $dipRecord = $records->get($confirmationCandles);
-        if (! $dipRecord) {
+        $latestRecord = $records->first();
+        if (! $dipRecord || ! $latestRecord) {
             return false;
         }
 
-        // Check that the dip candle is at (or very close to) the period minimum
-        // "Very close" = within 0.5% of the min
         $dipPrice = (float) $dipRecord->price;
+        $latestPrice = (float) $latestRecord->price;
         $minPrice = (float) $min;
-        if ($minPrice <= 0) {
+        if ($minPrice <= 0 || $dipPrice <= 0) {
             return false;
         }
+
+        // Dip must be within 0.5% of the period low
         $distanceFromMin = abs($dipPrice - $minPrice) / $minPrice * 100;
         if ($distanceFromMin > 0.5) {
-            // Dip is not close enough to the period low → not a reversal signal
             return false;
         }
 
-        // Check that the `confirmation_candles` records from index 0 to (confirmationCandles-1)
-        // are consecutively rising (each newer record > previous newer record means ascending)
-        // records are newest-first: index 0 is newest
-        // So for 2 confirmation candles: records[0] > records[1] > records[2(dip)]
+        // Consecutive rising confirmation candles
         for ($i = 0; $i < $confirmationCandles; $i++) {
             $newer = $records->get($i);
             $older = $records->get($i + 1);
@@ -154,9 +146,26 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             }
 
             if (bccomp((string) $newer->price, (string) $older->price) <= 0) {
-                // Not rising — reversal not confirmed
                 return false;
             }
+        }
+
+        // Minimum bounce strength from dip to latest
+        $bouncePct = (($latestPrice - $dipPrice) / $dipPrice) * 100;
+        if ($bouncePct < $minBouncePct) {
+            return false;
+        }
+
+        // Trend filter: only buy above EMA
+        $pricesOldestFirst = $records
+            ->sortBy('id')
+            ->values()
+            ->pluck('price')
+            ->all();
+
+        $ema = PriceIndicators::ema($pricesOldestFirst, $emaPeriod);
+        if ($ema === null || $latestPrice <= $ema) {
+            return false;
         }
 
         return true;
@@ -171,7 +180,13 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
         // ── OPEN A NEW POSITION ─────────────────────────────────────────
         if (! $openPosition) {
-            if (in_array('buy', $signals)) {
+            if (in_array('buy', $signals, true)) {
+                if (! $this->canOpenAfterCooldown()) {
+                    Log::info("[{$this->symbol}] BUY signal ignored — entry cooldown active");
+
+                    return;
+                }
+
                 $position = Position::create([
                     'symbol' => $this->symbol,
                     'status' => 'open',
@@ -195,9 +210,9 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $profitPct = $openPrice > 0 ? (($currentPrice - $openPrice) / $openPrice) * 100 : 0;
         $netProfitPct = Position::netProfitFromGross($profitPct);
 
-        // 1) Take-profit: close only when NET profit (after fees) hits the target
+        // Take-profit: close only when NET profit (after fees) hits the target
         $profitTarget = (float) config('bitmosis.profit_target', 1.0);
-        $quickProfitTarget = (float) config('bitmosis.quick_profit_target', 0.1);
+        $quickProfitTarget = (float) config('bitmosis.quick_profit_target', 0);
 
         if ($netProfitPct >= $profitTarget) {
             $this->closePosition($openPosition, $record, $profitPct, 'Profit Target');
@@ -211,17 +226,39 @@ class CheckRecordsSendAlertJob implements ShouldQueue
             return;
         }
 
-        // 2) Sell signal: close only when still net-positive after fees
-        if (in_array('sell', $signals)) {
-            if ($netProfitPct > 0) {
-                $this->closePosition($openPosition, $record, $profitPct, 'Sell Signal');
+        // Note: trailing stop and liquidation are handled in GetPriceRecordJob
+        // Period-high "sell" exits were removed in favor of profit target + trailing stop
+    }
 
-                return;
-            }
-            Log::info("[{$this->symbol}] Sell signal ignored — net profit after fees is {$netProfitPct}% (gross {$profitPct}%), waiting for real profit.");
+    /**
+     * After a close/liquidate, wait for N new records before opening again.
+     */
+    protected function canOpenAfterCooldown(): bool
+    {
+        $cooldown = (int) config('bitmosis.entry_cooldown_records', 5);
+        if ($cooldown <= 0) {
+            return true;
         }
 
-        // Note: trailing stop and liquidation are handled in GetPriceRecordJob
+        $lastClosed = Position::where('symbol', $this->symbol)
+            ->whereIn('status', ['close', 'liquidated'])
+            ->latest('id')
+            ->first();
+
+        if (! $lastClosed) {
+            return true;
+        }
+
+        $exitRecordId = $lastClosed->close_record_id ?? $lastClosed->liquidated_record_id;
+        if (! $exitRecordId) {
+            return true;
+        }
+
+        $recordsSinceExit = Record::where('symbol', $this->symbol)
+            ->where('id', '>', $exitRecordId)
+            ->count();
+
+        return $recordsSinceExit >= $cooldown;
     }
 
     protected function closePosition(Position $position, Record $record, float $profit, string $reason): void
