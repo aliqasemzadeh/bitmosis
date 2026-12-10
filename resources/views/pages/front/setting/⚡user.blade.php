@@ -12,9 +12,12 @@ new #[Layout('components.layouts.app')] class extends Component
 {
     public UserSettingsForm $form;
 
+    public string $baleStartUrl = '';
+
     public function mount(): void
     {
         $this->form->setUser(auth()->user());
+        $this->refreshBaleStartUrl();
     }
 
     #[Computed]
@@ -30,15 +33,21 @@ new #[Layout('components.layouts.app')] class extends Component
         Flux::toast(__('bitmosis.user_settings_saved'));
     }
 
-    public function baleConnectUrl(): string
+    public function refreshBaleStartUrl(): void
     {
+        if (auth()->user()->fresh()->isBaleLinked()) {
+            $this->baleStartUrl = '';
+
+            return;
+        }
+
         $token = Str::lower(Str::random(32));
 
         Cache::put('bale_link:'.$token, auth()->id(), now()->addMinutes(15));
 
         $bot = config('bale.name', 'BitMosisBot');
 
-        return 'https://ble.ir/'.$bot.'?start='.$token;
+        $this->baleStartUrl = 'https://ble.ir/'.$bot.'?start='.$token;
     }
 
     public function disconnectBale(): void
@@ -46,6 +55,8 @@ new #[Layout('components.layouts.app')] class extends Component
         auth()->user()->update(['bale_id' => null]);
 
         unset($this->isBaleLinked);
+
+        $this->refreshBaleStartUrl();
 
         Flux::toast(__('bitmosis.bale_disconnected'));
     }
@@ -94,7 +105,7 @@ new #[Layout('components.layouts.app')] class extends Component
                 <flux:heading size="lg">{{ __('bitmosis.bale_connection') }}</flux:heading>
 
                 @if ($this->isBaleLinked)
-                    <flux:callout icon="check-circle" variant="success" inline>
+                    <flux:callout icon="circle-check" variant="success" inline>
                         <flux:callout.heading>{{ __('bitmosis.bale_linked') }}</flux:callout.heading>
                         <flux:callout.text>{{ __('bitmosis.bale_linked_description') }}</flux:callout.text>
                     </flux:callout>
@@ -120,7 +131,7 @@ new #[Layout('components.layouts.app')] class extends Component
                         variant="primary"
                         color="teal"
                         icon="bot"
-                        href="{{ $this->baleConnectUrl() }}"
+                        href="{{ $baleStartUrl }}"
                         target="_blank"
                         class="w-full"
                     >
@@ -136,10 +147,10 @@ new #[Layout('components.layouts.app')] class extends Component
 
                 <flux:text>{{ __('bitmosis.alert_channels_help') }}</flux:text>
 
-                <flux:switch wire:model="form.notify_sms" :label="__('bitmosis.channel_sms')" />
+                <flux:switch wire:model.live="form.notify_sms" :label="__('bitmosis.channel_sms')" />
 
                 <div class="space-y-2">
-                    <flux:switch wire:model="form.notify_bale" :label="__('bitmosis.channel_bale')" />
+                    <flux:switch wire:model.live="form.notify_bale" :label="__('bitmosis.channel_bale')" />
 
                     @if ($form->notify_bale && ! $this->isBaleLinked)
                         <flux:text class="text-amber-600 dark:text-amber-400">
