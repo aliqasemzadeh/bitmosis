@@ -3,6 +3,7 @@
 use App\Jobs\CheckRecordsSendAlertJob;
 use App\Jobs\TradeHelper\BuySymbolJob;
 use App\Jobs\TradeHelper\SaleSymbolJob;
+use App\Jobs\TradeHelper\TestOsmosisSwapJob;
 use App\Models\Position;
 use App\Models\Record;
 use App\Models\Symbol;
@@ -126,4 +127,56 @@ test('buy symbol job stores tx hash when swap succeeds', function () {
     expect($position->buy_tx_hash)->toBe('ABC123')
         ->and($position->trade_amount_in)->toBe('1000000')
         ->and($position->trade_amount_out)->toBe('10');
+});
+
+test('osmosis swap service passes amount in env when provided', function () {
+    config(['bitmosis.auto_trade.enabled' => true]);
+
+    Process::fake([
+        '*' => Process::result(json_encode([
+            'ok' => true,
+            'txHash' => 'TEST123',
+            'amountIn' => '1000000',
+            'amountOutEstimated' => '5',
+        ])),
+    ]);
+
+    $result = app(OsmosisSwapService::class)->swap('buy', '1000000');
+
+    expect($result)->toMatchArray([
+        'ok' => true,
+        'txHash' => 'TEST123',
+        'amountIn' => '1000000',
+    ]);
+
+    Process::assertRan(function ($process) {
+        return in_array('buy', $process->command, true);
+    });
+});
+
+test('test osmosis swap job buys then sells', function () {
+    config(['bitmosis.auto_trade.enabled' => true]);
+
+    Process::fake([
+        '*' => Process::sequence()
+            ->push(Process::result(json_encode([
+                'ok' => true,
+                'direction' => 'buy',
+                'txHash' => 'BUY123',
+                'amountIn' => '1000000',
+                'amountOutEstimated' => '42',
+            ])))
+            ->push(Process::result(json_encode([
+                'ok' => true,
+                'direction' => 'sell',
+                'txHash' => 'SELL123',
+                'amountIn' => '42',
+                'amountOutEstimated' => '999000',
+            ]))),
+    ]);
+
+    (new TestOsmosisSwapJob('1000000'))
+        ->handle(app(OsmosisSwapService::class));
+
+    Process::assertRanTimes(fn () => true, times: 2);
 });

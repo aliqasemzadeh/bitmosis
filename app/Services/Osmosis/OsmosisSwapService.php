@@ -24,7 +24,7 @@ class OsmosisSwapService
      *     error?: string
      * }
      */
-    public function swap(string $direction): array
+    public function swap(string $direction, ?string $amountIn = null): array
     {
         $direction = strtolower($direction);
 
@@ -42,17 +42,25 @@ class OsmosisSwapService
         $script = base_path('scripts/osmosis/swap.mjs');
         $node = config('bitmosis.auto_trade.node_binary', 'node');
 
+        Log::channel('swap')->info('جزئیات swap', [
+            'stage' => 'starting',
+            'direction' => $direction,
+            'amountIn' => $amountIn,
+        ]);
+
         $result = Process::path(base_path())
             ->timeout((int) config('bitmosis.auto_trade.timeout', 120))
-            ->env($this->processEnv())
+            ->env($this->processEnv($amountIn))
             ->run([$node, $script, $direction]);
 
         $output = trim($result->output());
         $payload = $this->decodePayload($output);
 
         if (! $result->successful()) {
-            Log::error('Osmosis swap process failed', [
+            Log::channel('swap')->error('جزئیات swap', [
+                'stage' => 'process_failed',
                 'direction' => $direction,
+                'amountIn' => $amountIn,
                 'exit_code' => $result->exitCode(),
                 'stderr' => $result->errorOutput(),
                 'stdout' => $output,
@@ -65,19 +73,28 @@ class OsmosisSwapService
         if (! ($payload['ok'] ?? false)) {
             $message = $payload['error'] ?? 'Osmosis swap returned unsuccessful payload';
 
-            Log::error('Osmosis swap unsuccessful', [
+            Log::channel('swap')->error('جزئیات swap', [
+                'stage' => 'unsuccessful',
                 'direction' => $direction,
+                'amountIn' => $amountIn,
                 'payload' => $payload,
             ]);
 
             throw new RuntimeException($message);
         }
 
-        Log::info('Osmosis swap succeeded', [
+        Log::channel('swap')->info('جزئیات swap', [
+            'stage' => 'succeeded',
             'direction' => $direction,
             'txHash' => $payload['txHash'] ?? null,
             'amountIn' => $payload['amountIn'] ?? null,
             'amountOutEstimated' => $payload['amountOutEstimated'] ?? null,
+            'denomIn' => $payload['denomIn'] ?? null,
+            'denomOut' => $payload['denomOut'] ?? null,
+            'poolId' => $payload['poolId'] ?? null,
+            'address' => $payload['address'] ?? null,
+            'tokenOutMinAmount' => $payload['tokenOutMinAmount'] ?? null,
+            'payload' => $payload,
         ]);
 
         return $payload;
@@ -86,7 +103,7 @@ class OsmosisSwapService
     /**
      * @return array<string, string>
      */
-    protected function processEnv(): array
+    protected function processEnv(?string $amountIn = null): array
     {
         $trade = config('bitmosis.auto_trade');
 
@@ -102,6 +119,7 @@ class OsmosisSwapService
             'OSMOSIS_ALL_BTC_DENOM' => (string) ($trade['all_btc_denom'] ?? ''),
             'OSMOSIS_GAS_FEE' => (string) ($trade['gas_fee'] ?? '25000'),
             'OSMOSIS_GAS_LIMIT' => (string) ($trade['gas_limit'] ?? '500000'),
+            'OSMOSIS_AMOUNT_IN' => $amountIn !== null && $amountIn !== '' ? (string) $amountIn : '',
             'PATH' => (string) getenv('PATH'),
             'SystemRoot' => (string) getenv('SystemRoot'),
         ], fn ($value) => $value !== '' && $value !== false);

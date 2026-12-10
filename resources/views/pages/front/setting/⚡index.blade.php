@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\TradeHelper\TestOsmosisSwapJob;
 use App\Jobs\UpdateProjectJob;
 use App\Support\BaleClient;
 use Flux\Flux;
@@ -15,6 +16,21 @@ new #[Layout('components.layouts.app')] class extends Component
         UpdateProjectJob::dispatch();
 
         Flux::toast(__('bitmosis.update_started'));
+    }
+
+    public function testOsmosisSwap(): void
+    {
+        if (! config('bitmosis.auto_trade.enabled')) {
+            Flux::toast(text: __('bitmosis.swap_test_disabled'), variant: 'danger');
+
+            return;
+        }
+
+        $amount = (string) config('bitmosis.auto_trade.test_amount_usdc', '1000000');
+
+        TestOsmosisSwapJob::dispatch($amount);
+
+        Flux::toast(__('bitmosis.swap_test_started'));
     }
 
     public function restartQueue()
@@ -147,6 +163,44 @@ new #[Layout('components.layouts.app')] class extends Component
                         {{ __('bitmosis.bale_set_webhook') }}
                     </flux:button>
                 </flux:tooltip>
+            </div>
+        </flux:card>
+
+        <flux:card>
+            <div class="space-y-4">
+                <flux:heading size="lg">{{ __('bitmosis.swap_test') }}</flux:heading>
+
+                <flux:callout icon="info" variant="secondary" inline>
+                    <flux:callout.heading>{{ __('bitmosis.swap_test_description') }}</flux:callout.heading>
+                </flux:callout>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <flux:tooltip content="{{ __('bitmosis.swap_test') }}">
+                        <flux:button
+                            variant="primary"
+                            color="emerald"
+                            icon="arrow-left-right"
+                            wire:click="testOsmosisSwap"
+                            wire:confirm="{{ __('bitmosis.swap_test_confirm') }}"
+                            class="w-full"
+                        >
+                            {{ __('bitmosis.swap_test') }}
+                        </flux:button>
+                    </flux:tooltip>
+
+                    <flux:tooltip content="{{ __('bitmosis.log_viewer') }}">
+                        <flux:button
+                            variant="primary"
+                            color="sky"
+                            icon="scroll-text"
+                            href="{{ url('/log-viewer') }}"
+                            target="_blank"
+                            class="w-full"
+                        >
+                            {{ __('bitmosis.log_viewer') }}
+                        </flux:button>
+                    </flux:tooltip>
+                </div>
             </div>
         </flux:card>
 

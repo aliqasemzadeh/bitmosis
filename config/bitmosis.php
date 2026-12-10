@@ -58,5 +58,7 @@ return [
             'OSMOSIS_ALL_BTC_DENOM',
             'factory/osmo1z6r6qdknhgsc0zeracktgpcxf43j6sekq07nw8sxduc9lg0qjjlqfu25e3/alloyed/allBTC'
         ),
+        // 1 allUSDC (6 decimals) for settings swap test
+        'test_amount_usdc' => env('OSMOSIS_TEST_AMOUNT_USDC', '1000000'),
     ],
 ];

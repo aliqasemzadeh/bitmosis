@@ -48,6 +48,11 @@ class BuySymbolJob implements ShouldQueue
         }
 
         try {
+            Log::channel('swap')->info('جزئیات swap', [
+                'stage' => 'buy_job_started',
+                'position_id' => $this->positionId,
+            ]);
+
             $result = $swapService->swap('buy');
 
             $position->update([
@@ -55,8 +60,15 @@ class BuySymbolJob implements ShouldQueue
                 'trade_amount_in' => $result['amountIn'] ?? null,
                 'trade_amount_out' => $result['amountOutEstimated'] ?? null,
             ]);
+
+            Log::channel('swap')->info('جزئیات swap', [
+                'stage' => 'buy_job_completed',
+                'position_id' => $this->positionId,
+                'result' => $result,
+            ]);
         } catch (Throwable $e) {
-            Log::error('BuySymbolJob failed', [
+            Log::channel('swap')->error('جزئیات swap', [
+                'stage' => 'buy_job_failed',
                 'position_id' => $this->positionId,
                 'message' => $e->getMessage(),
             ]);

@@ -142,4 +142,10 @@ return [
     'bale_webhook_success' => 'وب‌هوک بله با موفقیت ثبت شد.',
     'bale_webhook_failed' => 'ثبت وب‌هوک بله ناموفق بود.',
     'bale_webhook_missing_config' => 'توکن یا آدرس وب‌هوک بله تنظیم نشده است.',
+    'swap_test' => 'تست سواپ Osmosis',
+    'swap_test_description' => 'با این دکمه حدود ۱ دلار allUSDC به allBTC خریداری و سپس دوباره فروخته می‌شود. جزئیات در کانال لاگ swap با عنوان «جزئیات swap» ثبت می‌گردد.',
+    'swap_test_confirm' => 'آیا از اجرای تست سواپ ۱ دلاری مطمئن هستید؟',
+    'swap_test_started' => 'تست سواپ در صف قرار گرفت؛ جزئیات را در Log Viewer ببینید.',
+    'swap_test_disabled' => 'ابتدا AUTO_TRADE_ENABLED را فعال کنید.',
+    'log_viewer' => 'نمایشگر لاگ',
 ];

@@ -73,6 +73,7 @@ async function main() {
 
     const denomIn = direction === 'buy' ? allUsdc : allBtc;
     const denomOut = direction === 'buy' ? allBtc : allUsdc;
+    const requestedAmount = (process.env.OSMOSIS_AMOUNT_IN || '').trim();
 
     const signer = await createSigner();
     const [account] = await signer.getAccounts();
@@ -81,10 +82,32 @@ async function main() {
     const queryClient = await createRPCQueryClient({ rpcEndpoint });
     const balances = await queryClient.cosmos.bank.v1beta1.allBalances({ address });
     const coin = (balances.balances || []).find((item) => item.denom === denomIn);
-    const amountIn = coin?.amount || '0';
+    const available = BigInt(coin?.amount || '0');
 
-    if (amountIn === '0') {
+    if (available === 0n) {
         fail('Insufficient balance for swap', { address, denomIn, direction });
+    }
+
+    let amountIn = available.toString();
+
+    if (requestedAmount !== '') {
+        if (!/^\d+$/.test(requestedAmount) || requestedAmount === '0') {
+            fail('Invalid OSMOSIS_AMOUNT_IN', { requestedAmount, direction });
+        }
+
+        const requested = BigInt(requestedAmount);
+
+        if (requested > available) {
+            fail('Insufficient balance for requested amount', {
+                address,
+                denomIn,
+                direction,
+                requestedAmount,
+                available: available.toString(),
+            });
+        }
+
+        amountIn = requested.toString();
     }
 
     const estimate = await queryClient.osmosis.poolmanager.v1beta1.estimateSinglePoolSwapExactAmountIn({

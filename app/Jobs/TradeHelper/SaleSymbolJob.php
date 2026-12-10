@@ -52,14 +52,25 @@ class SaleSymbolJob implements ShouldQueue
         }
 
         try {
+            Log::channel('swap')->info('جزئیات swap', [
+                'stage' => 'sell_job_started',
+                'position_id' => $this->positionId,
+            ]);
+
             $result = $swapService->swap('sell');
 
             $position->update([
                 'sell_tx_hash' => $result['txHash'] ?? null,
             ]);
 
+            Log::channel('swap')->info('جزئیات swap', [
+                'stage' => 'sell_job_completed',
+                'position_id' => $this->positionId,
+                'result' => $result,
+            ]);
         } catch (Throwable $e) {
-            Log::error('SaleSymbolJob failed', [
+            Log::channel('swap')->error('جزئیات swap', [
+                'stage' => 'sell_job_failed',
                 'position_id' => $this->positionId,
                 'message' => $e->getMessage(),
             ]);

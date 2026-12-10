@@ -147,4 +147,10 @@ return [
     'bale_webhook_success' => 'Bale webhook registered successfully.',
     'bale_webhook_failed' => 'Failed to register Bale webhook.',
     'bale_webhook_missing_config' => 'Bale token or webhook URL is not configured.',
+    'swap_test' => 'Osmosis Swap Test',
+    'swap_test_description' => 'Buys about $1 of allUSDC into allBTC, then sells it back. Details are written to the swap log channel as "جزئیات swap".',
+    'swap_test_confirm' => 'Run the $1 Osmosis swap test?',
+    'swap_test_started' => 'Swap test queued; check Log Viewer for details.',
+    'swap_test_disabled' => 'Enable AUTO_TRADE_ENABLED first.',
+    'log_viewer' => 'Log Viewer',
 ];
