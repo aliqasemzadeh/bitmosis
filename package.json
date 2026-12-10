@@ -6,8 +6,10 @@
         "dev": "vite",
         "trade:swap": "node scripts/osmosis/swap.mjs"
     },
-
     "dependencies": {
+        "@cosmjs/crypto": "^0.32.3",
+        "@cosmjs/encoding": "^0.32.3",
+        "@cosmjs/proto-signing": "^0.32.3",
         "@tailwindcss/vite": "^4.0.7",
         "autoprefixer": "^10.4.20",
         "axios": "^1.7.4",
