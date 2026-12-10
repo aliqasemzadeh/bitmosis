@@ -36,6 +36,7 @@ return [
     'position_closed' => 'پوزیشن بسته شد',
     'position_liquidated' => 'پوزیشن لیکویید شد',
     'price' => 'قیمت',
+    'last_price_update' => 'آخرین بروزرسانی قیمت',
     'get_price' => 'دریافت قیمت',
     'get_prices' => 'دریافت قیمت‌ها',
     'price_fetched' => 'قیمت با موفقیت دریافت شد.',

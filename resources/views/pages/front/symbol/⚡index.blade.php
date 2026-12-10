@@ -52,7 +52,10 @@ new #[Layout('components.layouts.app')] class extends Component
     #[Computed]
     public function symbols()
     {
-        return Symbol::orderBy('row_number')->paginate(config('bitmosis.per_page'));
+        return Symbol::query()
+            ->with('latestRecord')
+            ->orderBy('row_number')
+            ->paginate(config('bitmosis.per_page'));
     }
 };
 ?>
@@ -92,7 +95,8 @@ new #[Layout('components.layouts.app')] class extends Component
         <flux:table.columns>
             <flux:table.column>{{ __('Title') }}</flux:table.column>
             <flux:table.column>{{ __('Code') }}</flux:table.column>
-            <flux:table.column>{{ __('Price') }}</flux:table.column>
+            <flux:table.column>{{ __('bitmosis.price') }}</flux:table.column>
+            <flux:table.column>{{ __('bitmosis.last_price_update') }}</flux:table.column>
             <flux:table.column>{{ __('Status') }}</flux:table.column>
             <flux:table.column>{{ __('Actions') }}</flux:table.column>
         </flux:table.columns>
@@ -106,6 +110,9 @@ new #[Layout('components.layouts.app')] class extends Component
                     </flux:table.cell>
                     <flux:table.cell variant="strong">{{ $symbol->symbol }}</flux:table.cell>
                     <flux:table.cell>{{ is_array($symbol->getLatestRecordWithCache()) ? 'N/A' : $symbol->getLatestRecordWithCache() }}</flux:table.cell>
+                    <flux:table.cell>
+                        {{ $symbol->latestRecord?->created_at?->format('Y-m-d H:i') ?? '—' }}
+                    </flux:table.cell>
                     <flux:table.cell>
                         @if($symbol->status === 'active')
                             <flux:badge size="sm" inset="top bottom" variant="lime">{{ __('Active') }}</flux:badge>

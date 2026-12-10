@@ -39,6 +39,7 @@ return [
     'position_closed' => 'Position Closed',
     'position_liquidated' => 'Position Liquidated',
     'price' => 'Price',
+    'last_price_update' => 'Last Price Update',
     'get_price' => 'Get Price',
     'get_prices' => 'Get Prices',
     'price_fetched' => 'Price fetched successfully.',

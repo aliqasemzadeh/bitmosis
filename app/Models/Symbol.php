@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Facades\Cache;
 use App\Models\Record;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,6 +33,11 @@ class Symbol extends Model
     public function records(): HasMany
     {
         return $this->hasMany(Record::class, 'symbol', 'symbol');
+    }
+
+    public function latestRecord(): HasOne
+    {
+        return $this->hasOne(Record::class, 'symbol', 'symbol')->latestOfMany();
     }
 
     public function positions(): HasMany
