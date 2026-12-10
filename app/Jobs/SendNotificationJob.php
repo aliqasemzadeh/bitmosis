@@ -39,11 +39,7 @@ class SendNotificationJob implements ShouldQueue
                 ->where('notify_sms', true)
                 ->whereNotNull('mobile')
                 ->where('mobile', '!=', '')
-                ->pluck('mobile')
-                ->merge(config('sms.ids', []))
-                ->filter()
-                ->unique()
-                ->values();
+                ->pluck('mobile');
 
             foreach ($phones as $phone) {
                 SendSmsMessageJob::dispatch($this->message, (string) $phone);
@@ -62,11 +58,7 @@ class SendNotificationJob implements ShouldQueue
                 ->where('notify_bale', true)
                 ->whereNotNull('bale_id')
                 ->where('bale_id', '!=', '')
-                ->pluck('bale_id')
-                ->merge(config('bale.ids', []))
-                ->filter()
-                ->unique()
-                ->values();
+                ->pluck('bale_id');
 
             foreach ($ids as $id) {
                 SendBaleMessageJob::dispatch($rich, (string) $id);

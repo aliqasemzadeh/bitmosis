@@ -16,22 +16,19 @@ class SetBaleWebhookCommand extends Command
      */
     public function handle(): int
     {
-        $token = config('bale.token');
-        $secret = config('bale.webhook_secret');
-
-        if (! $token) {
+        if (! config('bale.token')) {
             $this->error('BALE_BOT_TOKEN is missing.');
 
             return self::FAILURE;
         }
 
-        if (! $secret) {
-            $this->error('BALE_WEBHOOK_SECRET is missing.');
+        $url = BaleClient::webhookUrl($this->option('url') ?: null);
+
+        if (! $url) {
+            $this->error('BALE_WEBHOOK_SECRET or BALE_WEBHOOK_URL is missing.');
 
             return self::FAILURE;
         }
-
-        $url = $this->option('url') ?: url('/api/webhooks/bale/'.$secret);
 
         $response = BaleClient::setWebhook($url);
 

@@ -44,10 +44,40 @@ class BaleClient
         ]);
     }
 
-    public static function setWebhook(string $url): ?Response
+    public static function webhookUrl(?string $override = null): ?string
     {
+        if (filled($override)) {
+            return $override;
+        }
+
+        if (filled(config('bale.webhook_url'))) {
+            return (string) config('bale.webhook_url');
+        }
+
+        $secret = config('bale.webhook_secret');
+
+        if (! $secret) {
+            return null;
+        }
+
+        $base = rtrim((string) config('app.url'), '/');
+        $base = preg_replace('#^http://#i', 'https://', $base) ?: $base;
+
+        return $base.'/api/webhooks/bale/'.$secret;
+    }
+
+    public static function setWebhook(?string $url = null): ?Response
+    {
+        $webhookUrl = static::webhookUrl($url);
+
+        if (! $webhookUrl) {
+            Log::warning('Bale webhook URL could not be resolved.');
+
+            return null;
+        }
+
         return static::request('setWebhook', [
-            'url' => $url,
+            'url' => $webhookUrl,
         ]);
     }
 }
