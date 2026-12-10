@@ -81,11 +81,11 @@ Copy `.env.example` and set the values you need. Important keys:
 | `SMS_GATEWAY` | SMS sender line number (not ID) |
 | `HTTP_PROXY_*` / `PRICE_PROXY_*` / `*_PROXY_*` | Optional HTTP proxies |
 | `CONFIRMATION_CANDLES` | Candles to confirm a buy reversal (default `2`) |
-| `PROFIT_TARGET` | Take-profit % (default `1.0`) |
-| `QUICK_PROFIT_TARGET` | Quick take-profit % (default `0.1`) |
+| `PROFIT_TARGET` | Net take-profit % after fees (default `1.0`) |
+| `QUICK_PROFIT_TARGET` | Net quick take-profit % after fees (default `0.1`) |
 | `TRAILING_STOP` | Trailing stop % (`0` = disabled) |
 | `LIQUIDATION_LOSS` | Hard stop-loss % (default `-0.1`) |
-| `FEE_PERCENTAGE` | Fee deducted from profit (default `0.05`) |
+| `FEE_PERCENTAGE` | Fee % per side; round-trip cost is ×2 (default `0.05`) |
 | `AUTO_TRADE_ENABLED` | Live Osmosis swaps on position open/close (`false` by default) |
 | `OSMOSIS_WALLET_AUTH` | `mnemonic` or `private_key` |
 | `OSMOSIS_MNEMONIC` / `OSMOSIS_PRIVATE_KEY` | Wallet credentials (never commit) |

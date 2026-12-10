@@ -193,32 +193,32 @@ class CheckRecordsSendAlertJob implements ShouldQueue
         $openPrice = (float) $openPosition->openRecord->price;
         $currentPrice = (float) $record->price;
         $profitPct = $openPrice > 0 ? (($currentPrice - $openPrice) / $openPrice) * 100 : 0;
+        $netProfitPct = Position::netProfitFromGross($profitPct);
 
-        // 1) Take-profit: close when profit target reached
+        // 1) Take-profit: close only when NET profit (after fees) hits the target
         $profitTarget = (float) config('bitmosis.profit_target', 1.0);
         $quickProfitTarget = (float) config('bitmosis.quick_profit_target', 0.1);
 
-        if ($profitPct >= $profitTarget) {
+        if ($netProfitPct >= $profitTarget) {
             $this->closePosition($openPosition, $record, $profitPct, 'Profit Target');
 
             return;
         }
 
-        if ($quickProfitTarget > 0 && $profitPct >= $quickProfitTarget) {
+        if ($quickProfitTarget > 0 && $netProfitPct >= $quickProfitTarget) {
             $this->closePosition($openPosition, $record, $profitPct, 'Quick Profit Target');
 
             return;
         }
 
-        // 2) Sell signal: close on indicator-based sell
+        // 2) Sell signal: close only when still net-positive after fees
         if (in_array('sell', $signals)) {
-            // Only close on sell signal if we are in profit (avoid selling at a loss due to indicator)
-            if ($profitPct > 0) {
+            if ($netProfitPct > 0) {
                 $this->closePosition($openPosition, $record, $profitPct, 'Sell Signal');
 
                 return;
             }
-            Log::info("[{$this->symbol}] Sell signal ignored — position is at loss ({$profitPct}%), waiting for trailing stop.");
+            Log::info("[{$this->symbol}] Sell signal ignored — net profit after fees is {$netProfitPct}% (gross {$profitPct}%), waiting for real profit.");
         }
 
         // Note: trailing stop and liquidation are handled in GetPriceRecordJob
@@ -226,8 +226,7 @@ class CheckRecordsSendAlertJob implements ShouldQueue
 
     protected function closePosition(Position $position, Record $record, float $profit, string $reason): void
     {
-        $feePercentage = (float) config('bitmosis.fee_percentage', 0.05);
-        $netProfit = $profit - ($profit * $feePercentage / 100);
+        $netProfit = Position::netProfitFromGross($profit);
 
         $position->update([
             'status' => 'close',

@@ -81,6 +81,7 @@ test('closing a position dispatches sale symbol job', function () {
         'bitmosis.range_checker' => 10,
         'bitmosis.profit_target' => 1.0,
         'bitmosis.quick_profit_target' => 0,
+        'bitmosis.fee_percentage' => 0.05,
     ]);
 
     $openRecord = Record::create(['symbol' => 'BTC', 'price' => 100]);
@@ -93,12 +94,87 @@ test('closing a position dispatches sale symbol job', function () {
     // Falling prices then a profitable latest tick (not a buy reversal)
     Record::create(['symbol' => 'BTC', 'price' => 99]);
     Record::create(['symbol' => 'BTC', 'price' => 98]);
-    Record::create(['symbol' => 'BTC', 'price' => 102]); // +2% >= profit_target
+    Record::create(['symbol' => 'BTC', 'price' => 102]); // +2% gross → +1.9% net >= profit_target
 
     (new CheckRecordsSendAlertJob('BTC'))->handle();
 
-    expect($position->fresh()->status)->toBe('close');
+    $position->refresh();
+
+    expect($position->status)->toBe('close')
+        ->and($position->profit)->toEqual(2.0)
+        ->and($position->net_profit)->toEqual(1.9);
+
     Bus::assertDispatched(SaleSymbolJob::class, fn (SaleSymbolJob $job) => $job->positionId === $position->id);
+});
+
+test('net profit subtracts round trip fees from gross profit', function () {
+    config(['bitmosis.fee_percentage' => 0.05]);
+
+    expect(Position::roundTripFeePercentage())->toBe(0.1)
+        ->and(Position::netProfitFromGross(0.1))->toBe(0.0)
+        ->and(Position::netProfitFromGross(0.25))->toBe(0.15);
+});
+
+test('does not close on quick profit when gross is positive but net is not', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+        'bitmosis.profit_target' => 1.0,
+        'bitmosis.quick_profit_target' => 0.1,
+        'bitmosis.fee_percentage' => 0.05, // round-trip 0.1%
+    ]);
+
+    $openRecord = Record::create(['symbol' => 'BTC', 'price' => 100]);
+    $position = Position::create([
+        'symbol' => 'BTC',
+        'status' => 'open',
+        'open_record_id' => $openRecord->id,
+    ]);
+
+    // +0.1% gross looks like quick profit, but net after fees is 0
+    Record::create(['symbol' => 'BTC', 'price' => 99]);
+    Record::create(['symbol' => 'BTC', 'price' => 98]);
+    Record::create(['symbol' => 'BTC', 'price' => 100.1]);
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    expect($position->fresh()->status)->toBe('open');
+    Bus::assertNotDispatched(SaleSymbolJob::class);
+});
+
+test('closes on quick profit only after net target clears fees', function () {
+    Bus::fake();
+
+    config([
+        'bitmosis.confirmation_candles' => 2,
+        'bitmosis.range_checker' => 10,
+        'bitmosis.profit_target' => 1.0,
+        'bitmosis.quick_profit_target' => 0.1,
+        'bitmosis.fee_percentage' => 0.05, // round-trip 0.1%
+    ]);
+
+    $openRecord = Record::create(['symbol' => 'BTC', 'price' => 100]);
+    $position = Position::create([
+        'symbol' => 'BTC',
+        'status' => 'open',
+        'open_record_id' => $openRecord->id,
+    ]);
+
+    // +0.25% gross → +0.15% net >= quick_profit_target 0.1
+    Record::create(['symbol' => 'BTC', 'price' => 99]);
+    Record::create(['symbol' => 'BTC', 'price' => 98]);
+    Record::create(['symbol' => 'BTC', 'price' => 100.25]);
+
+    (new CheckRecordsSendAlertJob('BTC'))->handle();
+
+    $position->refresh();
+
+    expect($position->status)->toBe('close')
+        ->and($position->net_profit)->toEqual(0.15);
+
+    Bus::assertDispatched(SaleSymbolJob::class);
 });
 
 test('buy symbol job stores tx hash when swap succeeds', function () {

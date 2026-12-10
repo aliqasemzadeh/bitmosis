@@ -101,12 +101,33 @@ class Position extends Model
         return (($currentPrice - $openPrice) / $openPrice) * 100;
     }
 
+    /**
+     * Per-side trading fee (%). Buy and sell each pay this once.
+     */
+    public static function feePercentagePerSide(): float
+    {
+        return (float) config('bitmosis.fee_percentage', 0.05);
+    }
+
+    /**
+     * Round-trip fee impact on profit percentage (entry + exit).
+     */
+    public static function roundTripFeePercentage(): float
+    {
+        return static::feePercentagePerSide() * 2;
+    }
+
+    /**
+     * Convert gross price-move % into net profit % after round-trip fees.
+     */
+    public static function netProfitFromGross(float $grossProfitPct): float
+    {
+        return $grossProfitPct - static::roundTripFeePercentage();
+    }
+
     public function getCurrentNetProfitAttribute(): float
     {
-        $profit = $this->current_profit;
-        $feePercentage = (float) config('bitmosis.fee_percentage', 0.05);
-
-        return $profit - ($profit * $feePercentage / 100);
+        return static::netProfitFromGross((float) $this->current_profit);
     }
 
     public function getFinalProfitAttribute(): float

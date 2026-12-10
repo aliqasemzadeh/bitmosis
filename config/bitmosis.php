@@ -21,10 +21,10 @@ return [
     // How many consecutive rising candles after a dip to confirm a buy reversal
     'confirmation_candles' => env('CONFIRMATION_CANDLES', 2),
 
-    // Take profit: close position when profit reaches this percentage
+    // Take profit: close when NET profit (after round-trip fees) reaches this %
     'profit_target' => env('PROFIT_TARGET', 1.0),
 
-    // Quick take profit: close position when profit reaches this percentage for small moves
+    // Quick take profit: close when NET profit reaches this % (0 = disabled)
     'quick_profit_target' => env('QUICK_PROFIT_TARGET', 0.1),
 
     // Trailing stop: disabled (set to 0 to skip trailing stop logic)
@@ -33,7 +33,7 @@ return [
     // Liquidation: hard stop-loss percentage (negative) — close with loss if exceeded
     'liquidation_loss' => env('LIQUIDATION_LOSS', -0.1),
 
-    // Fee percentage: to be deducted from profit
+    // Fee % per trade side (buy OR sell). Round-trip cost = fee × 2, subtracted from gross profit %.
     'fee_percentage' => env('FEE_PERCENTAGE', 0.05),
 
     // Live Osmosis auto-trade (pool 3502: allUSDC <-> allBTC)

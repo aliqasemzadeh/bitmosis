@@ -113,6 +113,7 @@ class GetPriceRecordJob implements ShouldQueue
         }
 
         $profitPct = (($currentPrice - $openPrice) / $openPrice) * 100;
+        $netProfitPct = Position::netProfitFromGross($profitPct);
 
         // ── 1) HARD STOP-LOSS (Liquidation) ───────────────────────────────
         // If loss exceeds the configured liquidation threshold, close immediately
@@ -138,8 +139,8 @@ class GetPriceRecordJob implements ShouldQueue
                 Log::info("[{$this->symbol}] Trailing high watermark updated to {$currentPrice}");
             }
 
-            // Only activate trailing stop once we are at least breakeven
-            if ($currentHighWatermark > $openPrice) {
+            // Only activate trailing stop once we are net-positive after fees
+            if ($netProfitPct > 0 && $currentHighWatermark > $openPrice) {
                 $trailingStopPrice = $currentHighWatermark * (1 - $trailingStopPct / 100);
 
                 if ($currentPrice <= $trailingStopPrice) {
@@ -157,8 +158,7 @@ class GetPriceRecordJob implements ShouldQueue
 
     protected function closePosition(Position $position, Record $record, float $profit, string $reason): void
     {
-        $feePercentage = (float) config('bitmosis.fee_percentage', 0.05);
-        $netProfit = $profit - ($profit * $feePercentage / 100);
+        $netProfit = Position::netProfitFromGross($profit);
 
         $position->update([
             'status' => 'close',
@@ -178,8 +178,7 @@ class GetPriceRecordJob implements ShouldQueue
 
     protected function liquidatePosition(Position $position, Record $record, float $profit): void
     {
-        $feePercentage = (float) config('bitmosis.fee_percentage', 0.05);
-        $netProfit = $profit - ($profit * $feePercentage / 100);
+        $netProfit = Position::netProfitFromGross($profit);
 
         $position->update([
             'status' => 'liquidated',
