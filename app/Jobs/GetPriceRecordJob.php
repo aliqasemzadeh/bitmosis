@@ -7,6 +7,7 @@ use App\Models\Symbol;
 use App\Traits\SetsFaLocale;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use App\Jobs\CheckRecordsSendAlertJob;
@@ -57,6 +58,8 @@ class GetPriceRecordJob implements ShouldQueue
             $record->symbol = $this->symbol;
             $record->price = $price;
             $record->save();
+
+            Cache::forget('symbol_latest_record_' . $this->symbol);
 
             $this->handleClosePosition($record);
         } catch (\Exception $e) {

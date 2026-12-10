@@ -1,6 +1,9 @@
 <?php
 
+use App\Jobs\GetPriceRecordJob;
 use App\Models\Symbol;
+use Flux\Flux;
+use Illuminate\Support\Facades\Cache;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\On;
@@ -15,6 +18,28 @@ new #[Layout('components.layouts.app')] class extends Component
     public function refreshData()
     {
         unset($this->symbols);
+    }
+
+    public function getPrice(Symbol $symbol)
+    {
+        GetPriceRecordJob::dispatchSync($symbol->symbol);
+
+        Cache::forget('symbol_latest_record_' . $symbol->symbol);
+        unset($this->symbols);
+
+        Flux::toast(__('bitmosis.price_fetched'));
+    }
+
+    public function getAllPrices()
+    {
+        foreach (Symbol::all() as $symbol) {
+            GetPriceRecordJob::dispatchSync($symbol->symbol);
+            Cache::forget('symbol_latest_record_' . $symbol->symbol);
+        }
+
+        unset($this->symbols);
+
+        Flux::toast(__('bitmosis.prices_fetched'));
     }
 
     public function delete(Symbol $symbol)
@@ -47,9 +72,16 @@ new #[Layout('components.layouts.app')] class extends Component
                     <flux:heading size="xl" level="1">{{ __('bitmosis.symbols') }}</flux:heading>
                     <flux:subheading size="lg" class="mb-6">{{ __('Manage your trading symbols and assets.') }}</flux:subheading>
                 </div>
-                <flux:modal.trigger name="front.symbol.create.modal">
-                    <flux:button variant="primary">{{ __('Create Symbol') }}</flux:button>
-                </flux:modal.trigger>
+                <div class="flex gap-2">
+                    <flux:tooltip content="{{ __('bitmosis.get_prices') }}">
+                        <flux:button variant="primary" color="teal" icon="refresh-cw" wire:click="getAllPrices" wire:loading.attr="disabled">
+                            {{ __('bitmosis.get_prices') }}
+                        </flux:button>
+                    </flux:tooltip>
+                    <flux:modal.trigger name="front.symbol.create.modal">
+                        <flux:button variant="primary">{{ __('Create Symbol') }}</flux:button>
+                    </flux:modal.trigger>
+                </div>
             </div>
             <flux:separator variant="subtle" />
         </div>
@@ -84,6 +116,10 @@ new #[Layout('components.layouts.app')] class extends Component
 
                     <flux:table.cell>
                         <div class="flex gap-2">
+                            <flux:tooltip content="{{ __('bitmosis.get_price') }}">
+                                <flux:button size="xs" variant="primary" color="teal" icon="refresh-cw" icon:variant="outline" wire:click="getPrice({{ $symbol->id }})" wire:loading.attr="disabled" wire:target="getPrice({{ $symbol->id }})" />
+                            </flux:tooltip>
+
                             <flux:tooltip content="{{ __('bitmosis.edit') }}">
                                 <flux:modal.trigger name="front.symbol.edit.modal">
                                     <flux:button size="xs" variant="primary" color="blue" icon="pencil" icon:variant="outline" wire:click="$dispatch('front.symbol.edit.assign-data', { id: {{ $symbol->id }} })" />
