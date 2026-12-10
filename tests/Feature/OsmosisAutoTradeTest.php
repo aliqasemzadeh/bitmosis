@@ -125,8 +125,40 @@ test('buy symbol job stores tx hash when swap succeeds', function () {
     $position->refresh();
 
     expect($position->buy_tx_hash)->toBe('ABC123')
-        ->and($position->trade_amount_in)->toBe('1000000')
-        ->and($position->trade_amount_out)->toBe('10');
+        ->and($position->buy_amount_in)->toBe('1000000')
+        ->and($position->buy_amount_out)->toBe('10');
+});
+
+test('sale symbol job stores sell amounts when swap succeeds', function () {
+    config(['bitmosis.auto_trade.enabled' => true]);
+
+    Process::fake([
+        '*' => Process::result(json_encode([
+            'ok' => true,
+            'txHash' => 'SELL456',
+            'amountIn' => '10',
+            'amountOutEstimated' => '1100000',
+        ])),
+    ]);
+
+    $record = Record::create(['symbol' => 'BTC', 'price' => 90000]);
+    $position = Position::create([
+        'symbol' => 'BTC',
+        'status' => 'close',
+        'open_record_id' => $record->id,
+        'close_record_id' => $record->id,
+        'buy_amount_in' => '1000000',
+        'buy_amount_out' => '10',
+    ]);
+
+    (new SaleSymbolJob($position->id))->handle(app(OsmosisSwapService::class));
+
+    $position->refresh();
+
+    expect($position->sell_tx_hash)->toBe('SELL456')
+        ->and($position->sell_amount_in)->toBe('10')
+        ->and($position->sell_amount_out)->toBe('1100000')
+        ->and($position->buy_amount_in)->toBe('1000000');
 });
 
 test('osmosis swap service passes amount in env when provided', function () {

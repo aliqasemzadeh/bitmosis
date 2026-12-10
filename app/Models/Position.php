@@ -17,8 +17,10 @@ use Illuminate\Database\Eloquent\SoftDeletes;
     'trailing_stop_price',
     'buy_tx_hash',
     'sell_tx_hash',
-    'trade_amount_in',
-    'trade_amount_out',
+    'buy_amount_in',
+    'buy_amount_out',
+    'sell_amount_in',
+    'sell_amount_out',
 ])]
 class Position extends Model
 {
@@ -27,6 +29,40 @@ class Position extends Model
     public function symbolRelation()
     {
         return $this->belongsTo(Symbol::class, 'symbol', 'symbol');
+    }
+
+    /**
+     * Format a raw on-chain amount for panel display.
+     */
+    public function formatTradeAmount(?string $amount, int $decimals): string
+    {
+        if ($amount === null || $amount === '') {
+            return '—';
+        }
+
+        $value = bcdiv($amount, bcpow('10', (string) $decimals, 0), $decimals);
+
+        return rtrim(rtrim($value, '0'), '.') ?: '0';
+    }
+
+    public function getBuyUsdcAttribute(): string
+    {
+        return $this->formatTradeAmount($this->buy_amount_in, 6);
+    }
+
+    public function getBuyBtcAttribute(): string
+    {
+        return $this->formatTradeAmount($this->buy_amount_out, 8);
+    }
+
+    public function getSellBtcAttribute(): string
+    {
+        return $this->formatTradeAmount($this->sell_amount_in, 8);
+    }
+
+    public function getSellUsdcAttribute(): string
+    {
+        return $this->formatTradeAmount($this->sell_amount_out, 6);
     }
 
     public function openRecord()

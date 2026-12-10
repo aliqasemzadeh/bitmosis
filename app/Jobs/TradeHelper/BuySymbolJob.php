@@ -57,8 +57,8 @@ class BuySymbolJob implements ShouldQueue
 
             $position->update([
                 'buy_tx_hash' => $result['txHash'] ?? null,
-                'trade_amount_in' => $result['amountIn'] ?? null,
-                'trade_amount_out' => $result['amountOutEstimated'] ?? null,
+                'buy_amount_in' => $result['amountIn'] ?? null,
+                'buy_amount_out' => $result['amountOutEstimated'] ?? null,
             ]);
 
             Log::channel('swap')->info('جزئیات swap', [

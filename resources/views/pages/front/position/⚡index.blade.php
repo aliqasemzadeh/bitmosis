@@ -208,6 +208,8 @@ new #[Layout('components.layouts.app')] class extends Component
             <flux:table.column>{{ __('bitmosis.open_price') }}</flux:table.column>
             <flux:table.column>{{ __('bitmosis.current_price') }}</flux:table.column>
             <flux:table.column>{{ __('bitmosis.close_liq_price') }}</flux:table.column>
+            <flux:table.column>{{ __('bitmosis.buy_amount') }}</flux:table.column>
+            <flux:table.column>{{ __('bitmosis.sell_amount') }}</flux:table.column>
             <flux:table.column sortable :sorted="$sortBy === 'net_profit'" :direction="$sortDirection" wire:click="sort('net_profit')">{{ __('bitmosis.final_profit') }}</flux:table.column>
             <flux:table.column>{{ __('bitmosis.duration') }}</flux:table.column>
             <flux:table.column align="end">{{ __('bitmosis.actions') }}</flux:table.column>
@@ -255,6 +257,24 @@ new #[Layout('components.layouts.app')] class extends Component
                             {{ number_format($position->liquidatedRecord?->price ?? 0, 2) }}
                         @else
                             -
+                        @endif
+                    </flux:table.cell>
+
+                    <flux:table.cell class="whitespace-nowrap text-xs">
+                        @if($position->buy_amount_in || $position->buy_amount_out)
+                            <div>{{ __('bitmosis.buy_usdc') }}: {{ $position->buy_usdc }}</div>
+                            <div>{{ __('bitmosis.buy_btc') }}: {{ $position->buy_btc }}</div>
+                        @else
+                            —
+                        @endif
+                    </flux:table.cell>
+
+                    <flux:table.cell class="whitespace-nowrap text-xs">
+                        @if($position->sell_amount_in || $position->sell_amount_out)
+                            <div>{{ __('bitmosis.sell_btc') }}: {{ $position->sell_btc }}</div>
+                            <div>{{ __('bitmosis.sell_usdc') }}: {{ $position->sell_usdc }}</div>
+                        @else
+                            —
                         @endif
                     </flux:table.cell>
 
