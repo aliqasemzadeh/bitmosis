@@ -49,6 +49,16 @@ new #[Layout('components.layouts.app')] class extends Component
         Flux::toast(__('bitmosis.delete_success'));
     }
 
+    public function deleteAll()
+    {
+        Position::query()->delete();
+
+        unset($this->positions, $this->stats);
+        $this->resetPage();
+
+        Flux::toast(__('bitmosis.delete_all_success'));
+    }
+
     public function sort($column)
     {
         if ($this->sortBy === $column) {
@@ -119,11 +129,17 @@ new #[Layout('components.layouts.app')] class extends Component
                     <flux:subheading size="lg" class="mb-6">{{ __('bitmosis.view_manage_positions') }}</flux:subheading>
                 </div>
 
-                <flux:modal.trigger name="position-create-modal">
-                    <flux:button variant="primary" color="teal" icon="plus">
-                        {{ __('bitmosis.create_position') }}
+                <div class="flex gap-2">
+                    <flux:button variant="primary" color="red" icon="trash" wire:click="deleteAll" wire:confirm="{{ __('bitmosis.are_you_sure_delete_all_positions') }}">
+                        {{ __('bitmosis.delete_all_positions') }}
                     </flux:button>
-                </flux:modal.trigger>
+
+                    <flux:modal.trigger name="position-create-modal">
+                        <flux:button variant="primary" color="teal" icon="plus">
+                            {{ __('bitmosis.create_position') }}
+                        </flux:button>
+                    </flux:modal.trigger>
+                </div>
             </div>
             <flux:separator variant="subtle" />
         </div>
